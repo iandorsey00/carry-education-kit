@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "builder": "node builder/server.mjs",
     "validate": "node toolkit/validate.mjs",
     "read": "node reader/export.mjs",
     "test": "node --test"

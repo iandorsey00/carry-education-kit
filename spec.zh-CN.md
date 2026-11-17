@@ -1,6 +1,6 @@
 # Carry 教育规范 0.1
 
-[English](spec.md) · [JSON Schema](schema/profile-0.1.schema.json)
+[快速入门](README.zh-CN.md) · [English](spec.md) · [JSON Schema](schema/profile-0.1.schema.json)
 
 当前版本处于实验阶段。课程包声明 `education-course/0.1`，题库声明 `education-bank/0.1`。这两个版本号标识课程包和题库的格式，独立于 Carry 应用的版本。
 
@@ -31,12 +31,12 @@ column-addition/
     addition-grid.png
 ```
 
-需要在本机检出仓库，并安装 Node.js 和 npm。在 macOS 或 Linux 的终端中，从仓库根目录运行以下命令。使用其他终端时，执行等效的目录创建和文件复制操作。
+需要安装 Node.js 和 npm。在 macOS 或 Linux 的终端中，从 Carry Education Kit 根目录运行以下命令。使用其他终端时，执行等效的目录创建和文件复制操作。
 
 ```sh
 course_dir="$(mktemp -d)/column-addition"
 mkdir -p "$course_dir/assets"
-cp docs/portfolio/screenshots/01-guided-long-addition.png "$course_dir/assets/addition-grid.png"
+cp examples/assets/addition-grid.png "$course_dir/assets/addition-grid.png"
 ```
 
 在 `$course_dir` 中创建以下三个文本文件，使用 UTF-8 编码。
@@ -118,12 +118,12 @@ items:
 
 ### 3. 验证并导出
 
-继续在同一个终端中，从仓库根目录运行：
+继续在同一个终端中，从工具包根目录运行：
 
 ```sh
-npm --prefix education-spec ci
-npm --prefix education-spec run validate -- "$course_dir"
-npm --prefix education-spec run read -- "$course_dir" "$course_dir/../column-addition.html"
+npm ci
+npm run validate -- "$course_dir"
+npm run read -- "$course_dir" "$course_dir/../column-addition.html"
 ```
 
 同一次检出只需安装一次依赖。安装后可以离线验证和导出。两个命令都接收含有 `course.json` 的目录。导出命令也会验证课程包，而且要求指定尚不存在的 `.html` 文件。用浏览器打开命令输出的路径。
@@ -167,7 +167,7 @@ npm --prefix education-spec run read -- "$course_dir" "$course_dir/../column-add
 - `markdown` 引用 UTF-8 编码的 CommonMark 文件。阅读器必须禁用原始 HTML，并应让正文在纯文本编辑器中也能阅读。补充资料应使用相对 Markdown 链接。需要渲染器的公式应附上可直接阅读的说明。此草案把复杂数学语法留给交互组件的数据格式处理。
 - `media` 引用本地图片、PDF、音频或视频，并提供能说明内容的描述。音频和视频必须附有 Markdown 文字稿，视频还必须附有 WebVTT 字幕。基本支持的文件扩展名包括 PNG、JPEG、GIF、WebP、AVIF、PDF、MP3、Ogg、WAV、M4A、MP4 和 WebM。不同阅读器支持的编解码器可能不同。
 - `questions` 引用一个题库，明确列出题目及其顺序，并指定用途为低压力的知识检查或练习。`shuffleOptions` 默认为 `false`。设为 `true` 时，阅读器可以改变选项顺序，但必须保留选项 ID 和判分规则。从题池抽题、自适应复习调度和自动生成变式属于未来扩展。
-- `widget` 声明带命名空间的组件类型、数字版本号、JSON 配置对象和 Markdown 替代内容。阅读器若不支持所声明的类型或版本，必须显示替代内容。当前示例中的 `carry.cls` 第 1 版直接使用原有的 CLS v1 课节结构作为配置。Carry 的适配器可将作答框、键盘焦点和反馈交给已有的交互引擎，并沿用现有验证器。[CLS 引擎约定](../authoring/README.md)
+- `widget` 声明带命名空间的组件类型、数字版本号、JSON 配置对象和 Markdown 替代内容。阅读器若不支持所声明的类型或版本，必须显示替代内容。当前示例中的 `carry.cls` 第 1 版直接使用原有的 CLS v1 课节结构作为配置。Carry 的适配器可将作答框、键盘焦点和反馈交给已有的交互引擎，并沿用现有验证器。[CLS 引擎约定](https://github.com/iandorsey00/carry/blob/main/authoring/README.md)
 
 结构化内容块中的路径相对于课程包根目录。Markdown 链接相对于所在文档。声明的文件必须解析为课程包内的普通文件。结构化路径用正斜杠分隔各段，每段使用 ASCII 字母、数字、下划线、点、连字符和段内空格。禁止使用空段、`.`、`..`、驱动器标识或 URL。加载课程时严禁执行作者提供的脚本。在解析 Markdown 链接指向的本地文件或打开外部链接之前，阅读器必须单独验证这些链接。
 

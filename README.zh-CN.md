@@ -1,0 +1,53 @@
+# Carry Education Kit 教育工具包
+
+[English](README.md)
+
+这是一个本地优先的课程工具包。你可以用 Markdown、媒体和测验编写课程，并将课程导出为可离线打开的独立 HTML 文件。工具包包含浏览器课程编辑器、验证器和参考阅读器。学习者只需用浏览器打开导出的文件。
+
+[教育规范 0.1](spec.zh-CN.md) 定义了可移植的课程源文件格式。工具包最初属于 [Carry 学习应用](https://github.com/iandorsey00/carry)，现已在本仓库独立维护。[原始架构评估（英文）](https://github.com/iandorsey00/carry/blob/296d1f4/docs/education-spec-assessment.md)
+
+## 启动课程编辑器
+
+安装 Node.js 和 npm。工具包已在 Node.js 24 上测试。在工具包根目录打开终端并运行：
+
+```sh
+npm ci
+npm run builder
+```
+
+命令运行期间，在浏览器中打开[课程编辑器](http://127.0.0.1:4176/)。编辑器只在本机监听。首次安装依赖通常需要访问 npm 软件源，安装后可以离线编写、验证和导出。在终端中按 Ctrl+C 即可停止编辑器。
+
+1. 打开 **Course details**（课程信息），填写标题、语言标签和许可证或权利声明。语言标签可用 `zh-CN` 或 `en-US`。后续修订时请保留自动生成的课程 ID。
+2. 在大纲中添加课节和卡片。每张卡片可以加入 Markdown 正文、本地图片、PDF、音频、视频或题目。音频和视频需要附上文字稿，视频还需要 WebVTT 字幕。
+3. 填写选项、标记正确答案，并添加提示和反馈。要每次只显示一道题，请将每道题放在单独的卡片上。还可以将题目链接回对应的讲解卡片。
+4. 点击 **Preview**（预览），再点击 **Open preview**（打开预览），检查内容并尝试作答。确认后点击 **Export course**（导出课程）。
+
+每次导出默认会在 `courses/` 下创建一个新目录。如需更改保存位置，可运行 `npm run builder -- "/path/to/course-exports"`。每个导出目录包含：
+
+| 文件 | 用途 |
+| --- | --- |
+| `course/` | 保留可编辑的课程包，其中包括 `course.json`、Markdown 正文和附件。如果课程含有题目，还会生成 YAML 题库。 |
+| `builder-draft.json` | 用编辑器重新打开这份草稿。课程尚未完成时，可以先点击 **Save draft**（保存草稿）。 |
+| `<course-id>.html` | 提供给学习者的单个文件，内含课程、媒体和测验逻辑。 |
+
+编辑器可打开自己生成的草稿。已有课程包或专用交互组件请使用下文的手动流程。直接修改导出的课程源文件，不会同步回编辑器草稿。分享草稿或 HTML 前，请核对内部资料、媒体授权和内嵌的答案。
+
+## 从源文件验证并导出
+
+安装依赖后，在工具包根目录运行：
+
+```sh
+npm run validate -- examples/astronomy
+npm run read -- examples/astronomy astronomy.html
+npm test
+```
+
+直接在浏览器中打开 `astronomy.html`。要导出自己的课程，请将 `examples/astronomy` 替换为含有 `course.json` 的目录。每次导出请选择新的 `.html` 路径。导出工具会验证课程包，并保留已有的输出文件。
+
+| 示例 | 演示内容 |
+| --- | --- |
+| [天文课](examples/astronomy/course.json) | 阅读卡、内嵌音频、文字稿和 JSON 题库。 |
+| [回忆练习](examples/recall/course.json) | 可复用的 YAML 题库，含文本作答题和提示。 |
+| [引导式加法](examples/guided-math/course.json) | 可交互的数位方格，并提供供其他阅读器显示的文字讲解。 |
+
+如需逐个文件复现完整课程，请参阅[课程编写示例](spec.zh-CN.md#将-markdown-指南制作成课程)。字段定义见 [JSON Schema](schema/profile-0.1.schema.json)。课程内容可用中文或英文编写。编辑器和参考阅读器的内置控件目前使用英文。

@@ -1,49 +1,53 @@
-# Carry Education Specification
+# Carry Education Kit
 
-[简体中文规范](spec.zh-CN.md)
+[简体中文](README.zh-CN.md)
 
-This is an experimental, separately versioned project in the Carry repository. It describes portable, local-first courses with readable source files, reusable questions, and optional guided activities. [Architecture assessment](../docs/education-spec-assessment.md)
+A local-first toolkit for building courses with Markdown, media, and quizzes and exporting them as standalone HTML lessons that run offline. It includes a browser-based Course Builder, a validator, and a reference reader. An exported lesson needs only a browser.
 
-The [0.1 profile and authoring walkthrough](spec.md) and [JSON Schema](schema/profile-0.1.schema.json) describe the package. The Node toolkit runs independently of Carry. It validates local course directories and exports a reference reader as offline HTML. Carry's Lesson Studio can run the guided math example's CLS payload.
+The [Education Specification 0.1](spec.md) describes the portable source format. This kit began in the [Carry learning app](https://github.com/iandorsey00/carry) and is now maintained here. [Original architecture assessment](https://github.com/iandorsey00/carry/blob/296d1f4/docs/education-spec-assessment.md)
 
-## Try the examples
+## Start the Course Builder
 
-```sh
-npm --prefix education-spec ci
-npm --prefix education-spec test
-node education-spec/toolkit/validate.mjs education-spec/examples/recall
-node education-spec/toolkit/validate.mjs education-spec/examples/astronomy
-node education-spec/toolkit/validate.mjs education-spec/examples/guided-math
-```
-
-Once the dependencies are installed, validation runs offline. Pass the directory containing `course.json`. Exit status `0` means valid, `1` means validation failed, and `2` means incorrect command usage.
-
-## Open a course in the reader
-
-From the Carry repository root, run:
+Install Node.js and npm. The kit has been tested with Node.js 24. Open a terminal in the kit's root folder and run:
 
 ```sh
-npm --prefix education-spec run read -- examples/astronomy /tmp/carry-astronomy.html
+npm ci
+npm run builder
 ```
 
-Open the resulting HTML file directly in a browser. The same command accepts `examples/recall`, `examples/guided-math`, or an absolute path to another course directory. Choose a new destination for each export. The command leaves existing output files intact.
+Open [Course Builder](http://127.0.0.1:4176/) while the command runs. It listens only on your computer. The first dependency install normally uses an npm registry. Authoring, validation, and export can then run offline. Press Ctrl+C in the terminal to stop the builder.
 
-The reader provides card navigation, media and transcripts, hints, and immediate feedback on choice and exact-text answers. Its first widget supports guided column addition with operands up to four digits. Other activities open their written fallback. Responses stay in the current page session. The self-checking HTML contains answer keys, so share it as practice material.
+1. Open **Course details**. Set the title, language tag such as `en-US` or `zh-CN`, and a license or rights notice. Keep the generated course ID for later revisions.
+2. Add lessons and cards in the outline. Add Markdown, local images, PDFs, audio, video, or questions to each card. Audio and video need transcripts, and video also needs WebVTT captions.
+3. Add choices, mark the correct answers, and enter a hint and feedback. Place each question on its own card to show one at a time. You can link a question back to the card that explains it.
+4. Choose **Preview**, then **Open preview** to read the lesson and try the questions. Choose **Export course** when it is ready.
 
-Each export embeds local media up to a total of 32 MiB. Supported Markdown links can lead to another included reading or a local media download. External images appear as their alternative text. Explicit HTTP and HTTPS links remain available for the learner to open.
+By default, each export creates a new folder under `courses/`. To use another location, run `npm run builder -- "/path/to/course-exports"`. Each folder contains:
 
-| Example | What it tests |
+| File | What to do with it |
 | --- | --- |
-| [Recall](examples/recall/clues.md) | Two cues adapted from the memtrain example CSV. The YAML bank preserves original per-item IDs. |
-| [Astronomy](examples/astronomy/viewpoint.md) | Explanatory prose, bundled synthesized narration, transcript, and a JSON knowledge check. |
-| [Guided math](examples/guided-math/addition.md) | A portable worked example and a real CLS digit-grid activity. |
+| `course/` | Keep the editable package, including `course.json`, Markdown readings, any attachments, and a YAML bank when there are questions. |
+| `builder-draft.json` | Reopen this in the builder. Use **Save draft** to save unfinished work before exporting. |
+| `<course-id>.html` | Give learners this file. It contains the lesson, media, and quiz logic. |
 
-## Author a course
+The builder opens its own drafts. Use the manual workflow for existing course packages or specialized widgets. Changes made directly to an exported source package do not flow back into its builder draft. Review internal materials, media permissions, and the embedded answer key before sharing a draft or export.
 
-1. Start with the nearest example. Give the course, its lessons and cards stable IDs.
-2. Put explanations in Markdown. Add local media and a transcript or captions where required.
-3. Put practice in a separate JSON or YAML bank. Reference questions by ID from each card that uses them.
-4. For a specialized activity, reference a versioned JSON payload and a readable fallback.
-5. Run the validator, then review the material for correctness, accessibility, and useful feedback.
+## Validate and export from source files
 
-The reference reader covers the baseline course profile and the three pilots. QTI interchange and a complete memtrain CSV conversion are future milestones. See the assessment for the criteria for a separate repository.
+Run these commands from the kit root after installing dependencies:
+
+```sh
+npm run validate -- examples/astronomy
+npm run read -- examples/astronomy astronomy.html
+npm test
+```
+
+Open `astronomy.html` directly in a browser. Replace `examples/astronomy` with a directory containing `course.json` to build your own package. Choose a new `.html` path for each export. The exporter validates the package and preserves existing output files.
+
+| Example | What it demonstrates |
+| --- | --- |
+| [Astronomy](examples/astronomy/course.json) | A reading card, embedded audio and a transcript, and a JSON question bank. |
+| [Recall](examples/recall/course.json) | Typed answers with hints in a reusable YAML question bank. |
+| [Guided addition](examples/guided-math/course.json) | An interactive digit grid and a written fallback for other readers. |
+
+For a worked example you can reproduce file by file, see the [authoring walkthrough](spec.md#build-a-course-from-a-markdown-guide). The [JSON Schema](schema/profile-0.1.schema.json) is the field reference. Course content can be in either language. The builder and reference reader controls currently use English.

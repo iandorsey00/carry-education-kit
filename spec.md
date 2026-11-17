@@ -1,6 +1,6 @@
 # Education course profile 0.1
 
-[简体中文](spec.zh-CN.md)
+[Quick start](README.md) · [简体中文](spec.zh-CN.md)
 
 Status: experimental. A package declares `education-course/0.1`. Banks declare `education-bank/0.1`. These versions identify the content contract independently of Carry's release.
 
@@ -31,12 +31,12 @@ column-addition/
     addition-grid.png
 ```
 
-The following commands assume a local checkout, Node.js and npm. Run them from the repository root in a macOS or Linux shell. In another shell, use the equivalent folder and file operations.
+The following commands assume Node.js and npm. Run them from the Carry Education Kit root in a macOS or Linux shell. In another shell, use the equivalent folder and file operations.
 
 ```sh
 course_dir="$(mktemp -d)/column-addition"
 mkdir -p "$course_dir/assets"
-cp docs/portfolio/screenshots/01-guided-long-addition.png "$course_dir/assets/addition-grid.png"
+cp examples/assets/addition-grid.png "$course_dir/assets/addition-grid.png"
 ```
 
 Create the following three text files in `$course_dir`. Use UTF-8 for source text.
@@ -118,12 +118,12 @@ In `banks`, list the bank's **filename**. In a question block, use its **bank ID
 
 ### 3. Validate and export
 
-From the same repository root and shell, run:
+From the same kit root and shell, run:
 
 ```sh
-npm --prefix education-spec ci
-npm --prefix education-spec run validate -- "$course_dir"
-npm --prefix education-spec run read -- "$course_dir" "$course_dir/../column-addition.html"
+npm ci
+npm run validate -- "$course_dir"
+npm run read -- "$course_dir" "$course_dir/../column-addition.html"
 ```
 
 Install dependencies once per checkout. Validation and export then run offline. Pass the directory containing `course.json` to both commands. The export command also validates the package and requires a new `.html` destination. Open the output path printed by the reader in your browser.
@@ -167,7 +167,7 @@ Keep IDs stable through editorial corrections. Increment the course revision whe
 - `markdown` references a UTF-8 CommonMark file. Readers must disable raw HTML and should keep prose usable in a plain text editor. Authors should use relative Markdown links for supplementary resources and provide a readable description for any formula that requires a renderer. This draft leaves rich math syntax to widget payloads.
 - `media` references a local image, PDF, audio, or video and includes a meaningful description. Audio and video must include a Markdown transcript. Video must also include WebVTT captions. Baseline file extensions are PNG, JPEG, GIF, WebP, AVIF, PDF, MP3, Ogg, WAV, M4A, MP4 and WebM. Reader support for individual codecs may vary.
 - `questions` references a bank and explicitly orders items. It declares either a low-stakes knowledge check or practice. `shuffleOptions` defaults to false. When true, readers may vary option order and must preserve option IDs and scoring. Selection from pools, adaptive scheduling and generated variants are future extensions.
-- `widget` identifies a namespaced type and numeric version, a JSON configuration object, and a Markdown fallback. A reader that lacks the declared type or version must show the fallback. In the current example, `carry.cls` version 1 uses an unmodified CLS v1 lesson shape for configuration. A Carry adapter would delegate response slots, focus and feedback to the existing engine and use the same legacy validators. [CLS engine contract](../authoring/README.md)
+- `widget` identifies a namespaced type and numeric version, a JSON configuration object, and a Markdown fallback. A reader that lacks the declared type or version must show the fallback. In the current example, `carry.cls` version 1 uses an unmodified CLS v1 lesson shape for configuration. A Carry adapter would delegate response slots, focus and feedback to the existing engine and use the same legacy validators. [CLS engine contract](https://github.com/iandorsey00/carry/blob/main/authoring/README.md)
 
 Paths in structured blocks are relative to the package root. Markdown links are relative to the containing document. Declared files must resolve to regular files within the package. Structured paths use ASCII letters, digits, underscores, periods, hyphens and internal spaces in segments separated by forward slashes. Empty, dot, dot-dot and drive or URL segments are disallowed. Course loading must never execute authored scripts. Readers must validate Markdown links separately before resolving local files or opening external links.
 

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carry Course Builder</title>
+  <link rel="stylesheet" href="/builder.css">
+  <script type="module" src="/builder.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1>Course Builder</h1>
+    <div class="actions">
+      <button type="button" id="open-draft">Open draft</button>
+      <button type="button" id="save-draft">Save draft</button>
+      <button type="button" id="preview">Preview</button>
+      <button type="button" id="export" class="primary">Export course</button>
+    </div>
+    <input type="file" id="draft-file" accept=".json,application/json" hidden>
+  </header>
+  <div class="message" id="message" hidden>
+    <p id="status" role="status" aria-live="polite"></p>
+    <a id="preview-link" target="_blank" rel="noopener" hidden>Open preview</a>
+  </div>
+  <main class="layout">
+    <aside class="outline" aria-labelledby="outline-title">
+      <div class="section-bar">
+        <h2 id="outline-title">Outline</h2>
+        <button type="button" id="add-lesson">Add lesson</button>
+      </div>
+      <nav aria-label="Course outline" id="outline"></nav>
+    </aside>
+    <div class="workspace">
+      <details id="course-settings">
+        <summary>Course details</summary>
+        <div id="metadata" class="fields"></div>
+      </details>
+      <section id="editor" aria-label="Card editor"></section>
+    </div>
+  </main>
+  <noscript>Enable JavaScript to edit and export a course.</noscript>
+</body>
+</html>
