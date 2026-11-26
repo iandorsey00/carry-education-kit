@@ -4,7 +4,15 @@
 
 A local-first toolkit for building courses with Markdown, media, and quizzes and exporting them as standalone HTML lessons that run offline. It includes a browser-based Course Builder, a validator, and a reference reader. An exported lesson needs only a browser.
 
-The [Education Specification 0.1](spec.md) describes the portable source format. This kit began in the [Carry learning app](https://github.com/iandorsey00/carry) and is now maintained here. [Original architecture assessment](https://github.com/iandorsey00/carry/blob/296d1f4/docs/education-spec-assessment.md)
+The [Education Specification](spec.md) describes portable profiles 0.1 and 0.2. Profile 0.2 adds source-linked learning and open-answer self-assessment. Existing 0.1 packages remain supported. This kit began in the [Carry learning app](https://github.com/iandorsey00/carry) and is now maintained here. [Original architecture assessment](https://github.com/iandorsey00/carry/blob/296d1f4/docs/education-spec-assessment.md)
+
+## Learn from existing material
+
+Start the builder, then choose **Learn from a source / Open a package** at <http://127.0.0.1:4176/learn>. Import a transcript, describe what you need to understand, and prepare an editable starter plus an AI generation request. Give that request to an approved assistant, import its package JSON, review the files and export offline HTML. The kit performs local preparation and validation. Authors choose whether to send the downloaded request to an external assistant.
+
+The package editor reopens canonical `course/` folders, preserving external edits and supported widgets. The offline reader includes source quotations, open-answer reference answers and checklists, a session review list and portable practice records. [Meeting walkthrough](docs/meeting-workflow.md) · [Architecture and educational decisions](docs/design.md)
+
+Carry Education Kit is an independent general-purpose learning toolkit. Carry is a separate mathematics and physics website. Learners and authors can use this kit independently.
 
 ## Start the Course Builder
 
@@ -30,7 +38,7 @@ By default, each export creates a new folder under `courses/`. To use another lo
 | `builder-draft.json` | Reopen this in the builder. Use **Save draft** to save unfinished work before exporting. |
 | `<course-id>.html` | Give learners this file. It contains the lesson, media, and quiz logic. |
 
-The builder opens its own drafts. Use the manual workflow for existing course packages or specialized widgets. Changes made directly to an exported source package do not flow back into its builder draft. Review internal materials, media permissions, and the embedded answer key before sharing a draft or export.
+The visual builder opens its own drafts. Use **Learn from a source / Open a package** to reopen canonical packages, including specialized widgets. Changes made directly to an exported source package do not flow back into its builder draft. Review internal materials, media permissions, and the embedded answer key before sharing a draft or export.
 
 ## Validate and export from source files
 
@@ -47,6 +55,7 @@ Open `astronomy.html` directly in a browser. Replace `examples/astronomy` with a
 | Example | What it demonstrates |
 | --- | --- |
 | [Astronomy](examples/astronomy/course.json) | A reading card, embedded audio and a transcript, and a JSON question bank. |
+| [Meeting](examples/meeting/course.json) | Source-linked explanations, open recall, an application scenario and reference information. |
 | [Recall](examples/recall/course.json) | Typed answers with hints in a reusable YAML question bank. |
 | [Guided addition](examples/guided-math/course.json) | An interactive digit grid and a written fallback for other readers. |
 

@@ -1,0 +1,69 @@
+{
+  "format": "education-bank/0.2",
+  "id": "meeting-practice",
+  "items": [
+    {
+      "id": "explain-intake",
+      "revision": 1,
+      "demand": "explain",
+      "objectives": [
+        "complete-intake"
+      ],
+      "prompt": "Without reopening the explanation, describe what you do with an incomplete request and why.",
+      "explanationCard": "procedure",
+      "evidence": [
+        {
+          "source": "meeting",
+          "segment": "segment-1",
+          "quote": "The coordinator asks for the serial number and a description of the fault before forwarding it."
+        }
+      ],
+      "parts": [
+        {
+          "id": "answer",
+          "label": "Your explanation",
+          "kind": "self-assessment",
+          "referenceAnswer": "Keep the request in intake, ask for the serial number and fault description, and forward only when complete. This gives the repair team enough information to identify and diagnose the unit.",
+          "criteria": [
+            "Keep an incomplete request in intake.",
+            "Collect the serial number and a fault description.",
+            "Explain why complete information matters."
+          ],
+          "hint": "Think about both the information required and the reason for collecting it.",
+          "feedback": "If you missed a requirement, review the explanation and try explaining it again later."
+        }
+      ]
+    },
+    {
+      "id": "damage-scenario",
+      "revision": 1,
+      "demand": "apply",
+      "objectives": [
+        "escalate-damage"
+      ],
+      "prompt": "Original practice scenario: A customer supplies the serial number and fault description, mentions spilled water, and asks you to send a label immediately. You are the coordinator. What do you do next?",
+      "explanationCard": "procedure",
+      "evidence": [
+        {
+          "source": "meeting",
+          "segment": "segment-2",
+          "quote": "Only the supervisor can approve a shipment for this case. Do not send a label while approval is pending."
+        }
+      ],
+      "parts": [
+        {
+          "id": "answer",
+          "label": "Your next step and reason",
+          "kind": "self-assessment",
+          "referenceAnswer": "Flag liquid damage for the supervisor, hold the label pending approval, and explain the pending decision to the customer. Complete intake does not give the coordinator authority to approve this shipment.",
+          "criteria": [
+            "Escalate the liquid-damage case to the supervisor.",
+            "Hold the shipping label pending approval.",
+            "Identify who has approval authority."
+          ],
+          "feedback": "Completeness and shipment authorization are separate decisions."
+        }
+      ]
+    }
+  ]
+}

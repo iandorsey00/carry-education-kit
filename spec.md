@@ -1,4 +1,4 @@
-# Education course profile 0.1
+# Education course profiles 0.1 and 0.2
 
 [Quick start](README.md) · [简体中文](spec.zh-CN.md)
 
@@ -225,3 +225,31 @@ A package is valid when both its schema and the cross-reference, path, and quest
 The reference exporter additionally limits each Markdown file to 1 MiB and the total size of distinct embedded media sources to 32 MiB before encoding. It embeds supported local Markdown images, turns links to included readings into in-course links, and leaves explicit HTTP and HTTPS links for learners to open. Remote Markdown images are shown as alternative text. The reference reader supports the guided column-addition subset of `carry.cls` v1 and uses the declared fallback for other activities. A course's `language` labels its authored content. Built-in reader controls currently appear in English.
 
 For complete repository examples, see [astronomy with audio](examples/astronomy/course.json), [recall with a YAML bank](examples/recall/course.json), and [guided addition with a fallback](examples/guided-math/course.json).
+
+## Profile 0.2 — source-linked practice
+
+Profile 0.2 uses `education-course/0.2` and `education-bank/0.2`. Its complete field reference is [profile-0.2.schema.json](schema/profile-0.2.schema.json). The baseline 0.1 profile above stays supported under its original schema. Select 0.2 when using the additions below. Use the matching bank version within each course. Migrating a 0.1 course consists of updating its course and bank format strings, retaining stable IDs and adding only the fields you need. Keep an original copy before migration. Existing 0.1 visual builder drafts continue to use their original format.
+
+| Entity | Additional fields |
+| --- | --- |
+| Course | Optional `goals` text and `sources` array. |
+| Source | Required `id`, `title`, positive integer `revision` and package-relative JSON `src`. Optional HTTPS `url` without credentials. |
+| Objective | Optional positive integer `revision`, `priority` (`essential`, `supporting` or `reference`) and `evidence`. Missing priority carries no scheduling behavior. |
+| Card and question item | Optional `evidence`. Existing `objectives` links stay available. |
+| Self-assessment part | `kind: "self-assessment"`, `id`, `label`, `referenceAnswer` text and nonempty unique `criteria` text array. Optional `hint` and `feedback`. Omit deterministic answer fields. |
+
+An evidence array contains `{ "source": "meeting", "segment": "segment-1", "quote": "Exact source text" }` objects. Source and segment IDs must exist. Quotes must be exact substrings of their segments. Source transcript JSON uses `format: "education-transcript/1"` and a nonempty `segments` array. Each segment has a unique `id`, nonempty `text` and optional nonnegative `start` and `end` in seconds. `end` requires `start` and must be later. Times are supplied evidence and must never be invented. Source files use the same package path and 1 MiB source limits as other structured content.
+
+The reader shows selected evidence quotations and source revisions alongside linked objectives, cards and questions. It displays supplied times and optional external source links. It embeds only evidence quotations from source files, unless authors separately include full source text in a reading or media block. External links need access to the source service. Do not infer factual support from a matching quotation alone.
+
+Self-assessment asks for a written answer before revealing the reference and checklist. Learners compare meaning and record their own assessment. Readers must distinguish this from deterministic scoring. Keywords are not used to grade explanations. The example question bank supplies a realistic application scenario as an ordinary item with `demand: "apply"`.
+
+### Canonical package transport
+
+The editable directory containing `course.json` is authoritative. The browser package editor can open that directory without reconstructing it as a visual draft. A `carry-package-files/1` JSON transport contains a nonempty `files` array. Each file has a package-relative `path` and exactly one of `text` (UTF-8 contents) or `base64` (binary contents). This transports ordinary package files and does not replace their formats. Duplicate paths, including case collisions, are rejected. The current transport supports up to 1000 files and 40 MiB decoded content; the HTTP body limit is 48 MiB including JSON/base64 overhead. The HTML media limit remains 32 MiB. Validate the staged package before using it. All files are preserved on export, including files not referenced by a reader.
+
+### Practice record 1
+
+The reference reader exports a separate JSON `education-progress/1` record with `course`, positive integer `revision`, a rendered-content `signature`, and `records`. Each latest record contains `item` (`bank-id/item-id`), item `revision`, `objectives`, ISO `at` time and `result` (`correct`, `supported`, `review` or `self-reported`). It omits written answers and keeps session state in memory. Imports require matching package identity, course revision, rendered-content signature and item revisions. The signature protects association with the same content; it establishes neither authenticity nor secure examination results. Other readers may maintain their own progress formats. Automatic spaced scheduling and cross-revision progress migration are outside this implementation.
+
+See the [meeting workflow](docs/meeting-workflow.md) for transcript preparation, external AI generation, author review, canonical editing and offline learning.

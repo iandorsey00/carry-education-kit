@@ -1,0 +1,35 @@
+{
+  "format": "education-transcript/1",
+  "segments": [
+    {
+      "id": "segment-1",
+      "start": 120,
+      "end": 168,
+      "text": "Mira: Starting Monday, an incomplete service request stays in intake. The coordinator asks for the serial number and a description of the fault before forwarding it. This prevents the repair team from guessing which unit needs service."
+    },
+    {
+      "id": "segment-2",
+      "start": 480,
+      "end": 535,
+      "text": "Leon: If the customer reports liquid damage, the coordinator flags the request for a supervisor. Only the supervisor can approve a shipment for this case. Do not send a label while approval is pending."
+    },
+    {
+      "id": "segment-3",
+      "start": 1050,
+      "end": 1105,
+      "text": "Mira: The repair team diagnoses the device after intake is complete. The coordinator updates the customer with the next step. 先收集完整资料，再安排诊断。"
+    },
+    {
+      "id": "segment-4",
+      "start": 2100,
+      "end": 2140,
+      "text": "Leon: Packing dimensions change between models. Look up the current packing table for each shipment. You do not need to memorize all dimensions."
+    },
+    {
+      "id": "segment-5",
+      "start": 3530,
+      "end": 3585,
+      "text": "Mira: To close, the coordinator checks completeness, escalates liquid damage and communicates the next step. The supervisor decides whether the escalated shipment is approved."
+    }
+  ]
+}

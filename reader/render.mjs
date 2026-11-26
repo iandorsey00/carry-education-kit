@@ -3,6 +3,7 @@ import { readFile, realpath } from "node:fs/promises";
 import path from "node:path";
 import MarkdownIt from "markdown-it";
 import { packageFile, validatePackage } from "../toolkit/package.mjs";
+import { parsePracticeRecord } from "./progress.mjs";
 import { guidedAddition } from "./guided-addition.mjs";
 
 const MAX_EMBEDDED_BYTES = 32 * 1024 * 1024;
@@ -15,9 +16,10 @@ const MEDIA_TYPES = new Map([
   [".webm", "video/webm"], [".vtt", "text/vtt"]
 ]);
 const md = new MarkdownIt({ html: false });
-const [script, style] = await Promise.all(
+const [interaction, style] = await Promise.all(
   ["interaction.js", "reader.css"].map(file => readFile(new URL(file, import.meta.url), "utf8"))
 );
+const script = `const parsePracticeRecord = ${parsePracticeRecord.toString()};\n${interaction}`;
 const hash = createHash("sha256").update(script, "utf8").digest("base64");
 const escape = md.utils.escapeHtml;
 const cardAnchor = id => `card-${id}`;
@@ -126,6 +128,14 @@ function questionPart(part, id, inline, shuffle) {
   const feedback = escape(part.feedback ?? "");
   const hint = part.hint ? `<details><summary>Hint</summary><p>${escape(part.hint)}</p></details>` : "";
   const result = `<p class="result" role="status" id="${id}-result"></p>`;
+  if (part.kind === "self-assessment") {
+    return {
+      control: `<label class="answer-label" for="${id}">${escape(part.label)}</label><textarea id="${id}" rows="4" aria-describedby="${id}-result"></textarea>`,
+      attributes: `data-input="${id}" data-self-assessment="true"`,
+      notes: `${hint}${result}<div class="reference-answer" hidden><h4>Reference answer</h4><p>${escape(part.referenceAnswer)}</p><ul>${part.criteria.map(criterion => `<li>${escape(criterion)}</li>`).join("")}</ul><p>Compare your explanation with these criteria.</p><button type="button" data-assess="review">I need more practice</button> <button type="button" data-assess="self-reported">I explained the key points</button></div>`,
+      feedback
+    };
+  }
   if (part.kind === "exact-text") {
     const control = `<input type="text" id="${id}" autocomplete="off" spellcheck="false" aria-describedby="${id}-result">`;
     const label = `<label class="${inline ? "sr-only" : "answer-label"}" for="${id}">${escape(part.label)}</label>`;
@@ -150,7 +160,7 @@ function questionPart(part, id, inline, shuffle) {
   };
 }
 
-function question(item, id, shuffle) {
+function question(item, id, shuffle, bankId, evidence) {
   const parts = item.parts.map((part, index) => {
     const inline = part.kind === "exact-text" && item.prompt.includes(`{{${part.id}}}`);
     return { inline, part, ...questionPart(part, `${id}-${index}`, inline, shuffle) };
@@ -163,8 +173,9 @@ function question(item, id, shuffle) {
     const id = segment.startsWith("{{") && segment.endsWith("}}") ? segment.slice(2, -2) : "";
     return controls.get(id) ?? escape(segment);
   }).join("");
-  return `<form class="question" aria-labelledby="${id}-prompt">
+  return `<form class="question" data-item="${bankId}/${item.id}" data-revision="${item.revision}" data-objectives="${(item.objectives ?? []).join(" ")}" aria-labelledby="${id}-prompt">
   <p class="prompt" id="${id}-prompt">${prompt}</p>
+  ${evidence(item.evidence)}
   ${parts.map(part => `<div class="part" ${part.attributes} data-feedback="${part.feedback}">${part.inline ? "" : part.control}${part.notes}</div>`).join("")}
   <div class="question-actions">
     <button type="submit">Check</button>
@@ -175,8 +186,21 @@ function question(item, id, shuffle) {
 
 export async function renderCourse(directory) {
   const root = await realpath(directory);
-  const { valid, issues, course, banks } = await validatePackage(root);
+  const { valid, issues, course, banks, sources, transcripts } = await validatePackage(root);
   if (!valid) throw new Error(issues.join("\n"));
+  const evidence = refs => (refs ?? []).map(ref => {
+    const source = sources.get(ref.source);
+    const segment = transcripts.get(ref.source).get(ref.segment);
+    const time = segment.start == null ? "" : ` · ${segment.start}s${segment.end == null ? "" : `–${segment.end}s`}`;
+    let recording = "";
+    if (source.url) {
+      const url = new URL(source.url);
+      if (segment.start != null) url.hash = `t=${segment.start}${segment.end == null ? "" : `,${segment.end}`}`;
+      recording = `<p><a href="${escape(url.href)}" target="_blank" rel="noopener noreferrer">Open external source${segment.start == null ? "" : " at timestamp"} (requires access)</a></p>`;
+    }
+    return `<details class="source-evidence"><summary>Source · ${escape(source.title)} · ${ref.segment}${time}</summary><blockquote>${escape(ref.quote)}</blockquote><p>Source revision ${source.revision}</p>${recording}</details>`;
+  }).join("");
+  const objectiveById = new Map((course.objectives ?? []).map(objective => [objective.id, objective]));
   const cards = course.lessons.flatMap(lesson => lesson.cards.map(card => ({ lesson, card })));
   const documents = new Map();
   for (const [index, { card }] of cards.entries()) {
@@ -207,7 +231,7 @@ export async function renderCourse(directory) {
         }
         case "questions":
           blocks.push(block.items.map((id, itemIndex) =>
-            question(banks.get(block.bank).get(id), `q-${index}-${blockIndex}-${itemIndex}`, block.shuffleOptions)
+            question(banks.get(block.bank).get(id), `q-${index}-${blockIndex}-${itemIndex}`, block.shuffleOptions, block.bank, evidence)
           ).join("\n"));
           break;
       }
@@ -220,7 +244,10 @@ export async function renderCourse(directory) {
     <p class="eyebrow">${escape(lesson.title)} <span aria-hidden="true"> / </span> <span>${index + 1} of ${cards.length}</span></p>
     <h2 tabindex="-1">${escape(card.title)}</h2>
   </header>
-  <div class="content">${blocks.join("\n")}</div>
+  <div class="content">${(card.objectives ?? []).map(id => {
+    const objective = objectiveById.get(id);
+    return `<aside class="learning-objective"><p>${escape(objective.description)}${objective.priority === "reference" ? " (Reference — look up when needed)" : ""}</p>${evidence(objective.evidence)}</aside>`;
+  }).join("")}${evidence(card.evidence)}${blocks.join("\n")}</div>
   ${previous || next ? `<nav class="card-nav" aria-label="Course navigation">${previous}${next}</nav>` : ""}
 </article>`);
   }
@@ -229,6 +256,9 @@ export async function renderCourse(directory) {
     `<li><a href="#${cardAnchor(card.id)}">${escape(card.title)}</a></li>`
   ).join("")}</ol></nav>
 </details>` : "";
+  const signature = createHash("sha256").update(JSON.stringify(course)).update(sections.join("\n")).digest("hex");
+  const practice = [...banks.values()].some(items => items.size);
+  const review = practice ? `<details class="review"><summary>Practice and review</summary><p>Results describe this practice session. Open answers use your self-assessment. Revisit difficult questions now or on another day.</p><ul id="review-list"></ul><button type="button" id="save-progress">Save practice record</button> <label>Open practice record <input type="file" id="open-progress" accept=".json"></label> <button type="button" id="clear-progress">Clear practice record</button><p id="progress-status" role="status">Save a record to continue on another device. Typed answers stay in this page session.</p></details>` : "";
   return `<!doctype html>
 <html lang="${escape(course.language)}">
 <meta charset="utf-8">
@@ -236,8 +266,8 @@ export async function renderCourse(directory) {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${hash}'; style-src 'unsafe-inline'; img-src data:; media-src data:; base-uri 'none'; form-action 'none'">
 <title>${escape(course.title)}</title>
 <style>${style}</style>
-<body>
-<header class="course-header wrap"><h1>${escape(course.title)}</h1>${toc}</header>
+<body data-course="${course.id}" data-revision="${course.revision}" data-signature="${signature}">
+<header class="course-header wrap"><h1>${escape(course.title)}</h1>${toc}${review}</header>
 <main class="wrap">${sections.join("\n")}</main>
 <script>${script}</script>
 </body>

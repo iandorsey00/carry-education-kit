@@ -4,7 +4,15 @@
 
 这是一个本地优先的课程工具包。你可以用 Markdown、媒体和测验编写课程，并将课程导出为可离线打开的独立 HTML 文件。工具包包含浏览器课程编辑器、验证器和参考阅读器。学习者只需用浏览器打开导出的文件。
 
-[教育规范 0.1](spec.zh-CN.md) 定义了可移植的课程源文件格式。工具包最初属于 [Carry 学习应用](https://github.com/iandorsey00/carry)，现已在本仓库独立维护。[原始架构评估（英文）](https://github.com/iandorsey00/carry/blob/296d1f4/docs/education-spec-assessment.md)
+[教育规范](spec.zh-CN.md) 定义了可移植的 0.1 和 0.2 课程格式。0.2 新增来源证据和开放式问题自评，已有 0.1 课程包继续受到支持。工具包最初属于 [Carry 学习应用](https://github.com/iandorsey00/carry)，现已在本仓库独立维护。[原始架构评估（英文）](https://github.com/iandorsey00/carry/blob/296d1f4/docs/education-spec-assessment.md)
+
+## 从已有资料学习
+
+启动编辑器后，选择 **Learn from a source / Open a package**，地址为 <http://127.0.0.1:4176/learn>。导入文字稿，描述学习需求，生成可编辑起点和 AI 生成请求。将请求交给获准处理资料的助手，导入其返回的课程包 JSON，审核文件并导出离线 HTML。工具在本机完成准备和验证，作者自行决定是否将下载的请求发送给外部助手。
+
+课程包编辑器可重新打开权威 `course/` 目录，保留外部修改和支持的专用组件。离线阅读器提供来源引文、开放式参考答案和标准、会话复习列表及可移植练习记录。[会议学习流程](docs/meeting-workflow.zh-CN.md) · [架构与教学设计](docs/design.zh-CN.md)
+
+Carry Education Kit 是独立的通用学习工具包。Carry 是另一个数学和物理学习网站，作者和学习者可以独立使用本工具包。
 
 ## 启动课程编辑器
 
@@ -30,7 +38,7 @@ npm run builder
 | `builder-draft.json` | 用编辑器重新打开这份草稿。课程尚未完成时，可以先点击 **Save draft**（保存草稿）。 |
 | `<course-id>.html` | 提供给学习者的单个文件，内含课程、媒体和测验逻辑。 |
 
-编辑器可打开自己生成的草稿。已有课程包或专用交互组件请使用下文的手动流程。直接修改导出的课程源文件，不会同步回编辑器草稿。分享草稿或 HTML 前，请核对内部资料、媒体授权和内嵌的答案。
+可视化编辑器可打开自己生成的草稿。要重新打开权威课程包及专用组件，请使用 **Learn from a source / Open a package**。直接修改导出的课程源文件，不会同步回编辑器草稿。分享草稿或 HTML 前，请核对内部资料、媒体授权和内嵌的答案。
 
 ## 从源文件验证并导出
 
@@ -47,6 +55,7 @@ npm test
 | 示例 | 演示内容 |
 | --- | --- |
 | [天文课](examples/astronomy/course.json) | 阅读卡、内嵌音频、文字稿和 JSON 题库。 |
+| [会议学习](examples/meeting/course.json) | 带来源的讲解、独立回忆、应用情境和参考信息。 |
 | [回忆练习](examples/recall/course.json) | 可复用的 YAML 题库，含文本作答题和提示。 |
 | [引导式加法](examples/guided-math/course.json) | 可交互的数位方格，并提供供其他阅读器显示的文字讲解。 |
 

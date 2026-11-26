@@ -202,3 +202,13 @@ button.secondary:hover { color: var(--text); background: var(--raised); }
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+textarea { width: 100%; box-sizing: border-box; padding: .75rem; font: inherit; line-height: 1.6; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 4px; }
+.learning-objective { border-left: 3px solid var(--divider); padding: .25rem 1rem; margin-bottom: 1.5rem; }
+.source-evidence { margin: 1rem 0; font-size: .95rem; overflow-wrap: anywhere; }
+.source-evidence blockquote { white-space: pre-wrap; }
+.reference-answer { margin-top: 1rem; padding: 1rem; background: var(--raised); }
+.reference-answer button { margin-top: .5rem; }
+.review { margin-top: 1rem; }
+.review input { max-width: 100%; }
+.review li { margin-bottom: .75rem; }

@@ -40,8 +40,81 @@
       : trimmed;
   }
 
+  const records = new Map();
+  const forms = [...document.querySelectorAll(".question")];
+  function refreshReview() {
+    const list = document.getElementById("review-list");
+    if (!list) return;
+    list.replaceChildren();
+    for (const form of forms) {
+      const result = records.get(form.dataset.item);
+      const li = document.createElement("li");
+      const link = document.createElement("a");
+      link.href = `#${form.closest(".card").id}`;
+      const label = { correct: "Answered correctly", review: "Review recommended", "self-reported": "Self-assessed explanation", supported: "Practiced with support" };
+      link.textContent = `${form.querySelector(".prompt").textContent} — ${result ? label[result.result] : "Not yet assessed"}`;
+      li.append(link);
+      list.append(li);
+    }
+  }
+  function record(form, result) {
+    records.set(form.dataset.item, { item: form.dataset.item, revision: Number(form.dataset.revision), result,
+      objectives: form.dataset.objectives.split(" ").filter(Boolean), at: new Date().toISOString() });
+    refreshReview();
+  }
+  refreshReview();
+  document.getElementById("save-progress")?.addEventListener("click", () => {
+    const data = { format: "education-progress/1", course: document.body.dataset.course,
+      revision: Number(document.body.dataset.revision), signature: document.body.dataset.signature, records: [...records.values()] };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${data.course}-practice.json`;
+    a.hidden = true;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  document.getElementById("open-progress")?.addEventListener("change", async event => {
+    const [file] = event.target.files;
+    event.target.value = "";
+    if (!file) return;
+    const status = document.getElementById("progress-status");
+    try {
+      if (file.size > 1024 * 1024) throw new Error("Practice record exceeds 1 MiB.");
+      const data = JSON.parse(await file.text());
+      const imported = parsePracticeRecord(data, {
+        course: document.body.dataset.course, revision: Number(document.body.dataset.revision),
+        signature: document.body.dataset.signature
+      }, forms.map(form => ({ item: form.dataset.item, revision: Number(form.dataset.revision),
+        objectives: form.dataset.objectives.split(" ").filter(Boolean) })));
+      records.clear();
+      for (const [key, entry] of imported) records.set(key, entry);
+      refreshReview();
+      status.textContent = "Practice record opened. Review recommendations are available above.";
+    } catch (error) { status.textContent = error.message; }
+  });
+  document.getElementById("clear-progress")?.addEventListener("click", () => {
+    records.clear();
+    for (const form of forms) {
+      form.reset();
+      delete form.dataset.supported;
+      for (const part of form.querySelectorAll(".part")) delete part.dataset.assessment;
+      for (const answer of form.querySelectorAll(".reference-answer")) answer.hidden = true;
+      for (const result of form.querySelectorAll(".result")) result.textContent = "";
+    }
+    refreshReview();
+    document.getElementById("progress-status").textContent = "Practice record cleared from this session.";
+  });
+
   function evaluate(part, form) {
     const { input, accepted, correct, normalization } = part.dataset;
+    if (part.dataset.selfAssessment) {
+      if (!document.getElementById(input).value.trim()) return "empty";
+      part.querySelector(".reference-answer").hidden = false;
+      return "compare";
+    }
     if (accepted) {
       const value = normalize(document.getElementById(input).value, normalization);
       if (!value) return "empty";
@@ -58,11 +131,12 @@
   function updateResult(part, state) {
     const status = part.querySelector(".result");
     const message = {
+      compare: "Compare your answer with the reference and assess the key points.",
       correct: "Correct.",
       incorrect: "Try again.",
       empty: "Enter or select an answer."
     };
-    const feedback = state === "correct" && part.dataset.feedback ? ` ${part.dataset.feedback}` : "";
+    const feedback = ["correct", "incorrect", "compare"].includes(state) && part.dataset.feedback ? ` ${part.dataset.feedback}` : "";
     status.textContent = (message[state] ?? "") + feedback;
     status.dataset.state = state;
   }
@@ -71,12 +145,39 @@
     const parts = [...form.querySelectorAll(".part")];
     form.addEventListener("submit", event => {
       event.preventDefault();
-      for (const part of parts) updateResult(part, evaluate(part, form));
+      const states = parts.map(part => evaluate(part, form));
+      parts.forEach((part, index) => updateResult(part, states[index]));
+      if (states.includes("empty")) return;
+      if (states.every(state => state === "correct")) record(form, form.dataset.supported ? "supported" : "correct");
+      else record(form, "review");
+    });
+    form.addEventListener("toggle", event => {
+      if (event.target.tagName === "DETAILS" && event.target.open) form.dataset.supported = "true";
+    }, true);
+    form.addEventListener("click", event => {
+      const button = event.target.closest("[data-assess]");
+      if (!button) return;
+      const states = parts.map(part => {
+        if (!part.dataset.selfAssessment) return evaluate(part, form);
+        return part.dataset.assessment ?? "review";
+      });
+      const part = button.closest(".part");
+      part.dataset.assessment = button.dataset.assess;
+      states[parts.indexOf(part)] = button.dataset.assess;
+      record(form, states.every(state => ["correct", "self-reported"].includes(state)) ? "self-reported" : "review");
+      part.querySelector(".result").textContent = "Self-assessment recorded. You can revisit this question at any time.";
     });
     form.addEventListener("input", event => {
       const field = event.target.name || event.target.id;
       const part = parts.find(candidate => candidate.dataset.input === field);
-      if (part) updateResult(part, "");
+      if (part) {
+        updateResult(part, "");
+        delete part.dataset.assessment;
+        const answer = part.querySelector(".reference-answer");
+        if (answer) answer.hidden = true;
+        records.delete(form.dataset.item);
+        refreshReview();
+      }
     });
   }
 

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn from a source · Carry Education Kit</title>
+<link rel="stylesheet" href="/builder.css">
+<script type="module" src="/learn.js"></script>
+</head>
+<body>
+<header class="topbar"><h1>Learn from a source</h1><a href="/">Course Builder</a></header>
+<main class="source-workspace">
+<p>Turn a transcript into explanations and practice. Everything here runs on this computer.</p>
+<section class="block">
+<h2>Start with a transcript</h2>
+<label for="transcript-file">Import text, Markdown, WebVTT or SRT</label>
+<input id="transcript-file" type="file" accept=".txt,.md,.vtt,.srt">
+<div class="fields">
+<div class="field"><label for="title">Title</label><input id="title" value="Meeting review"></div>
+<div class="field"><label for="language">Learning language</label><input id="language" value="en" placeholder="en or zh-CN"></div>
+</div>
+<div class="field"><label for="goals">What do you need to understand or do?</label><textarea id="goals" rows="3" placeholder="Understand the new procedure and explain my responsibilities."></textarea></div>
+<div class="field"><label for="transcript">Transcript</label><textarea id="transcript" rows="8"></textarea></div>
+<button id="prepare" type="button">Prepare editable package</button>
+<p>Preparation creates a starter and a generation request. Use an approved AI assistant to write the learning content, or edit the files yourself.</p>
+</section>
+<section class="block">
+<h2>Review and edit a package</h2>
+<div class="actions">
+<label class="file-action">Open package folder <input id="folder" type="file" webkitdirectory multiple></label>
+<label class="file-action">Import package JSON <input id="package" type="file" accept=".json"></label>
+<button id="save" type="button">Save package JSON</button>
+<button id="generation" type="button" disabled>Save AI generation request</button>
+</div>
+<p>Choose the folder containing course.json, or import package-files.json from an export or AI assistant. All included files are preserved. Downloaded packages include the full source transcript. Review confidential material before sharing.</p>
+<div id="package-editor" hidden>
+<div class="field"><label for="files">Package file</label><select id="files"></select></div>
+<div class="field"><label for="file-content">File contents</label><textarea id="file-content" rows="18" spellcheck="false"></textarea></div>
+<p id="binary" hidden>Binary attachment preserved. Edit text files using the selector.</p>
+<div class="actions"><button id="preview" type="button">Validate and preview</button><a id="preview-link" target="_blank" rel="noopener" hidden>Open preview</a><button id="export" type="button" class="primary">Export source folder and offline HTML</button></div>
+</div>
+</section>
+<p id="status" role="status" aria-live="polite">Open a package or prepare a transcript to begin.</p>
+</main>
+</body>
+</html>

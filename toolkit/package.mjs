@@ -12,6 +12,12 @@ const ajv = new Ajv({ allErrors: true, strictRequired: false });
 ajv.addSchema(FORMAT_SCHEMA, SCHEMA_ID);
 const checkCourse = ajv.compile({ $ref: `${SCHEMA_ID}#/$defs/course` });
 const checkBank = ajv.compile({ $ref: `${SCHEMA_ID}#/$defs/bank` });
+const schema2 = JSON.parse(await readFile(new URL("../schema/profile-0.2.schema.json", import.meta.url), "utf8"));
+const schema2Id = "urn:carry:education:profile:0.2";
+ajv.addSchema(schema2, schema2Id);
+const checkCourse2 = ajv.compile({ $ref: `${schema2Id}#/$defs/course` });
+const checkBank2 = ajv.compile({ $ref: `${schema2Id}#/$defs/bank` });
+const checkTranscript = ajv.compile({ $ref: `${schema2Id}#/$defs/transcript` });
 const MAX_TEXT_BYTES = 1024 * 1024;
 const MEDIA_EXTENSIONS = {
   image: new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif"]),
@@ -115,6 +121,7 @@ function checkParts(item, at, issue) {
 
   for (const part of parts.values()) {
     const where = `${at}/${part.id}`;
+    if (part.kind === "self-assessment") continue;
     if (part.kind === "exact-text") {
       const keys = part.accepted.map(answer => matchKey(answer, part.normalization));
       if (new Set(keys).size !== keys.length) issue(where, "Duplicate accepted text after normalization.");
@@ -153,9 +160,37 @@ export async function validatePackage(directory) {
     issue("course.json", error.message);
     return { valid: false, issues };
   }
-  if (!checkShape(checkCourse, course, "course.json", issue)) return { valid: false, issues };
+  const modern = course?.format === "education-course/0.2";
+  if (!checkShape(modern ? checkCourse2 : checkCourse, course, "course.json", issue)) return { valid: false, issues };
 
+  const sources = byId(course.sources ?? [], "sources", issue);
+  const transcripts = new Map();
+  for (const source of sources.values()) {
+    try {
+      if (source.url) {
+        const url = new URL(source.url);
+        if (url.protocol !== "https:" || url.username || url.password) throw new Error("Use an HTTPS source URL without credentials.");
+      }
+      const transcript = JSON.parse(await readSource(root, source.src));
+      if (!checkShape(checkTranscript, transcript, source.src, issue)) continue;
+      const segments = byId(transcript.segments, source.src, issue);
+      for (const segment of segments.values()) {
+        if (segment.end != null && (segment.start == null || segment.end <= segment.start)) {
+          issue(`${source.src}/${segment.id}`, "An end time requires an earlier start time.");
+        }
+      }
+      transcripts.set(source.id, segments);
+    } catch (error) { issue(source.src, error.message); }
+  }
+  function checkEvidence(refs, at) {
+    for (const ref of refs ?? []) {
+      const segment = transcripts.get(ref.source)?.get(ref.segment);
+      if (!segment) issue(at, `Unknown source segment "${ref.source}/${ref.segment}".`);
+      else if (!segment.text.includes(ref.quote)) issue(at, `Quotation does not occur in "${ref.source}/${ref.segment}". Copy the exact source text.`);
+    }
+  }
   const objectives = byId(course.objectives ?? [], "objectives", issue);
+  for (const objective of objectives.values()) checkEvidence(objective.evidence, `objectives/${objective.id}`);
   const lessons = byId(course.lessons, "lessons", issue);
   const cards = byId([...lessons.values()].flatMap(lesson => lesson.cards), "cards", issue);
   const banks = new Map();
@@ -168,7 +203,7 @@ export async function validatePackage(directory) {
   for (const file of course.banks ?? []) {
     try {
       const bank = parseBank(file, await readSource(root, file));
-      if (!checkShape(checkBank, bank, file, issue)) continue;
+      if (!checkShape(modern ? checkBank2 : checkBank, bank, file, issue)) continue;
       if (banks.has(bank.id)) {
         issue(file, `Duplicate bank ID "${bank.id}".`);
         continue;
@@ -178,6 +213,7 @@ export async function validatePackage(directory) {
       for (const item of items.values()) {
         const at = `${file}/${item.id}`;
         checkObjectives(item.objectives, at);
+        checkEvidence(item.evidence, at);
         if (item.explanationCard && !cards.has(item.explanationCard)) {
           issue(at, `Unknown explanation card "${item.explanationCard}".`);
         }
@@ -190,6 +226,7 @@ export async function validatePackage(directory) {
 
   for (const card of cards.values()) {
     checkObjectives(card.objectives, card.id);
+    checkEvidence(card.evidence, card.id);
     for (const [index, block] of card.blocks.entries()) {
       const at = `${card.id}/blocks/${index}`;
       switch (block.type) {
@@ -225,5 +262,5 @@ export async function validatePackage(directory) {
     }
   }
 
-  return issues.length ? { valid: false, issues } : { valid: true, issues, course, banks };
+  return issues.length ? { valid: false, issues } : { valid: true, issues, course, banks, sources, transcripts };
 }

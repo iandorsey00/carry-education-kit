@@ -1,4 +1,4 @@
-# Carry 教育规范 0.1
+# Carry 教育规范 0.1 和 0.2
 
 [快速入门](README.zh-CN.md) · [English](spec.md) · [JSON Schema](schema/profile-0.1.schema.json)
 
@@ -225,3 +225,31 @@ npm run read -- "$course_dir" "$course_dir/../column-addition.html"
 参考导出工具还将单个 Markdown 文件的大小限制为 1 MiB，内嵌媒体源文件去重后、编码前的总大小限制为 32 MiB。它会嵌入 Markdown 中受支持的本地图片，把指向已纳入课程的阅读材料的链接转换为课程内链接，并保留供学习者主动打开的 HTTP 和 HTTPS 链接。外部 Markdown 图片以替代文本显示。参考阅读器支持 `carry.cls` v1 中的引导式竖式加法，其他活动显示其声明的替代内容。课程的 `language` 标记作者提供的内容语言。阅读器内置控件目前使用英文。
 
 仓库中的完整示例包括[含音频的天文课](examples/astronomy/course.json)、[使用 YAML 题库的回忆练习](examples/recall/course.json)和[带替代内容的引导式加法](examples/guided-math/course.json)。
+
+## 0.2 格式 — 带来源的练习
+
+0.2 使用 `education-course/0.2` 和 `education-bank/0.2`。完整字段定义见 [profile-0.2.schema.json](schema/profile-0.2.schema.json)。上文的 0.1 格式继续使用原 Schema。需要以下扩展时选择 0.2，每份课程内题库版本应与课程版本一致。迁移 0.1 课程时，修改课程和题库的格式字符串，保留稳定 ID，并仅增加需要的字段。迁移前保留原副本。已有的可视化编辑器草稿继续使用原格式。
+
+| 实体 | 新增字段 |
+| --- | --- |
+| 课程 | 可选的 `goals` 文本及 `sources` 数组。 |
+| 来源 | 必填 `id`、`title`、正整数 `revision` 和课程包相对 JSON 路径 `src`。可选不含凭据的 HTTPS `url`。 |
+| 目标 | 可选正整数 `revision`、`priority`（`essential`、`supporting` 或 `reference`）及 `evidence`。省略优先级不会产生调度行为。 |
+| 卡片和题目 | 可选 `evidence`，原有 `objectives` 关联仍可使用。 |
+| 自评答题部分 | `kind: "self-assessment"`、`id`、`label`、`referenceAnswer` 文本和非空、无重复的 `criteria` 文本数组。可选 `hint` 和 `feedback`，省略确定性答案字段。 |
+
+证据数组包含 `{ "source": "meeting", "segment": "segment-1", "quote": "来源中的原文" }` 对象。来源和段落 ID 必须存在，引文必须是对应段落的精确子串。来源文字稿 JSON 使用 `format: "education-transcript/1"` 和非空 `segments` 数组。每个段落有唯一 `id`、非空 `text`，以及可选的非负秒数 `start` 和 `end`。`end` 要求同时提供更早的 `start`。时间必须来自真实提供的资料，不得编造。来源文件使用与其他结构化资料相同的路径规则和 1 MiB 限制。
+
+阅读器在关联的目标、卡片和题目中显示选定引文及来源修订号，同时展示提供的时间和可选外部来源链接。默认只内嵌证据引文，作者另外在正文或媒体块中加入完整来源的情况除外。外部链接需要原服务的访问权限。引文匹配本身不能证明事实支持关系。
+
+自评题要求先输入书面回答，再展示参考答案和标准。学习者比较含义并记录自评。阅读器应将其与确定性判分区分，不使用关键词判定解释是否正确。示例题库通过普通题目的 `demand: "apply"` 表达实际应用情境。
+
+### 权威课程包传输
+
+包含 `course.json` 的可编辑目录是权威内容。浏览器课程包编辑器可以直接打开该目录，无须将其重建为可视化草稿。`carry-package-files/1` JSON 传输对象含非空 `files` 数组。每个文件有课程包相对 `path`，以及 `text`（UTF-8 内容）或 `base64`（二进制内容）之一。它传输普通课程包文件，各文件自身的格式仍然保留。重复路径及仅大小写不同的路径均被拒绝。目前支持最多 1000 个文件和 40 MiB 解码后内容，HTTP 请求体含 JSON/base64 开销的上限为 48 MiB。HTML 媒体上限仍为 32 MiB。使用前先验证暂存的课程包。导出会保留所有文件，包括阅读器未引用的文件。
+
+### 练习记录 1
+
+参考阅读器导出独立的 `education-progress/1` JSON 记录，包含 `course`、正整数 `revision`、渲染内容 `signature` 及 `records`。每份最新结果包含 `item`（`bank-id/item-id`）、题目 `revision`、`objectives`、ISO 时间 `at` 和 `result`（`correct`、`supported`、`review` 或 `self-reported`）。不含书面答案，会话状态保留在内存中。导入要求课程标识、课程修订号、渲染内容签名和题目修订号均匹配。签名用于关联相同内容，不证明真实性或考试防篡改性。其他阅读器可以使用自己的进度格式。自动间隔调度和跨版本进度迁移不属于本次实现。
+
+文字稿准备、外部 AI 生成、作者审核、权威课程包编辑及离线学习见[会议学习流程](docs/meeting-workflow.zh-CN.md)。

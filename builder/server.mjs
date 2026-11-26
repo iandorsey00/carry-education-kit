@@ -5,12 +5,16 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderCourse } from "../reader/render.mjs";
+import { writePackageFiles } from "../toolkit/files.mjs";
+import { prepareLearning } from "../toolkit/compile.mjs";
 import { writeProject } from "./course.mjs";
 
 const HOST = "127.0.0.1";
 const MAX_REQUEST = 48 * 1024 * 1024;
 const pages = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
+  ["/learn", ["learn.html", "text/html; charset=utf-8"]],
+  ["/learn.js", ["learn.js", "text/javascript; charset=utf-8"]],
   ["/builder.js", ["builder.js", "text/javascript; charset=utf-8"]],
   ["/builder.css", ["builder.css", "text/css; charset=utf-8"]]
 ]);
@@ -51,7 +55,7 @@ async function saveProject(output, source, course, html, draft) {
     // Source generation is already validated and staged in the same parent directory.
     await rename(source, coursePath);
     await writeFile(path.join(destination, `${course.id}.html`), html, { flag: "wx" });
-    await writeFile(path.join(destination, "builder-draft.json"), JSON.stringify(draft), { flag: "wx" });
+    await writeFile(path.join(destination, draft.format === "carry-package-files/1" ? "package-files.json" : "builder-draft.json"), JSON.stringify(draft), { flag: "wx" });
     return destination;
   } catch (error) {
     await rm(destination, { recursive: true, force: true });
@@ -79,7 +83,7 @@ export function createBuilder(output) {
     if (request.method === "GET" && preview?.url === request.url && preview.expires > Date.now()) {
       return send(response, 200, "text/html; charset=utf-8", preview.html, "frame-ancestors 'none'");
     }
-    if (request.method !== "POST" || !["/preview", "/export"].includes(request.url)) {
+    if (request.method !== "POST" || !["/preview", "/export", "/prepare"].includes(request.url)) {
       return json(404, { error: "Page unavailable." });
     }
     if (request.headers.origin !== origin || request.headers["content-type"] !== "application/json") {
@@ -89,10 +93,13 @@ export function createBuilder(output) {
     let source;
     try {
       const draft = await readProject(request);
+      if (request.url === "/prepare") return json(200, prepareLearning(draft));
       const exporting = request.url === "/export";
       if (exporting) await mkdir(output, { recursive: true });
       source = await mkdtemp(path.join(exporting ? output : os.tmpdir(), ".carry-course-"));
-      const course = await writeProject(source, draft);
+      const course = draft?.format === "carry-package-files/1"
+        ? await writePackageFiles(source, draft)
+        : await writeProject(source, draft);
       const html = await renderCourse(source);
       if (!exporting) {
         preview = { url: `/preview/${randomUUID()}`, html, expires: Date.now() + 10 * 60 * 1000 };

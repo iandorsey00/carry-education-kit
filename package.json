@@ -1,13 +1,14 @@
 {
   "name": "carry-education-spec",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "scripts": {
     "builder": "node builder/server.mjs",
     "validate": "node toolkit/validate.mjs",
     "read": "node reader/export.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "learn:prepare": "node toolkit/prepare.mjs"
   },
   "dependencies": {
     "ajv": "^8.17.1",

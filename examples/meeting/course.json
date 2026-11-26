@@ -1,0 +1,136 @@
+{
+  "format": "education-course/0.2",
+  "id": "service-intake-meeting",
+  "revision": 1,
+  "title": "Service intake — decisions and responsibilities",
+  "language": "en",
+  "license": "MIT",
+  "goals": "Explain the new intake procedure and apply the coordinator’s responsibilities.",
+  "sources": [
+    {
+      "id": "meeting",
+      "revision": 1,
+      "title": "Fictional service team meeting (selected transcript excerpts)",
+      "src": "sources/transcript.json"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "complete-intake",
+      "revision": 1,
+      "description": "Explain what must be collected before forwarding a request.",
+      "priority": "essential",
+      "evidence": [
+        {
+          "source": "meeting",
+          "segment": "segment-1",
+          "quote": "The coordinator asks for the serial number and a description of the fault before forwarding it."
+        }
+      ]
+    },
+    {
+      "id": "escalate-damage",
+      "revision": 1,
+      "description": "Apply the approval boundary when liquid damage is reported.",
+      "priority": "essential",
+      "evidence": [
+        {
+          "source": "meeting",
+          "segment": "segment-2",
+          "quote": "Only the supervisor can approve a shipment for this case. Do not send a label while approval is pending."
+        }
+      ]
+    },
+    {
+      "id": "packing-reference",
+      "description": "Find current packing dimensions when needed.",
+      "priority": "reference",
+      "evidence": [
+        {
+          "source": "meeting",
+          "segment": "segment-4",
+          "quote": "Look up the current packing table for each shipment."
+        }
+      ]
+    }
+  ],
+  "banks": [
+    "questions.json"
+  ],
+  "lessons": [
+    {
+      "id": "intake",
+      "title": "Intake decisions",
+      "cards": [
+        {
+          "id": "procedure",
+          "title": "Your responsibilities",
+          "objectives": [
+            "complete-intake",
+            "escalate-damage"
+          ],
+          "evidence": [
+            {
+              "source": "meeting",
+              "segment": "segment-3",
+              "quote": "先收集完整资料，再安排诊断。"
+            }
+          ],
+          "blocks": [
+            {
+              "type": "markdown",
+              "src": "reading/procedure.md"
+            }
+          ]
+        },
+        {
+          "id": "recall",
+          "title": "Explain without looking",
+          "objectives": [
+            "complete-intake"
+          ],
+          "blocks": [
+            {
+              "type": "questions",
+              "bank": "meeting-practice",
+              "items": [
+                "explain-intake"
+              ],
+              "mode": "practice"
+            }
+          ]
+        },
+        {
+          "id": "apply",
+          "title": "Make the next decision",
+          "objectives": [
+            "escalate-damage"
+          ],
+          "blocks": [
+            {
+              "type": "questions",
+              "bank": "meeting-practice",
+              "items": [
+                "damage-scenario"
+              ],
+              "mode": "practice"
+            }
+          ]
+        },
+        {
+          "id": "reference",
+          "title": "Keep as reference",
+          "objectives": [
+            "packing-reference"
+          ],
+          "blocks": [
+            {
+              "type": "markdown",
+              "src": "reading/reference.md"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

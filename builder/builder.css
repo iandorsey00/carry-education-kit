@@ -111,3 +111,12 @@ textarea { resize: vertical; min-height: 5rem; }
   .layout { grid-template-columns: 1fr; gap: 1rem; }
   .outline { border-right: 0; border-bottom: 1px solid var(--line); padding: 0 0 .85rem; }
 }
+
+.source-workspace { max-width: 960px; margin: 2rem auto; padding: 0 1.25rem 3rem; }
+.source-workspace .block { margin: 1.5rem 0; padding: 1.5rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.source-workspace textarea { width: 100%; box-sizing: border-box; line-height: 1.6; }
+.source-workspace #file-content { font-family: ui-monospace, monospace; }
+.source-workspace .actions { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
+.file-action { display: block; max-width: 100%; }
+.file-action input { display: block; max-width: 100%; }
+#status { white-space: pre-wrap; overflow-wrap: anywhere; }
