@@ -178,7 +178,12 @@ function renderMetadata() {
     field("Language tag", project, "language"),
     field("License or rights notice", project, "license"),
     field("Course ID", project, "id"),
-    field("Revision", project, "revision", { type: "number" })
+    field("Revision", project, "revision", { type: "number" }),
+    field("Completion takeaways (optional, one per line)", project, "completionTakeaways", { multiline: 4 }),
+    binary("Allow learners to download an editable course copy", project.shareEditablePackage === true, checked => {
+      project.shareEditablePackage = checked;
+    }),
+    element("p", { class: "muted" }, "Opt in only if you can share the course readings, referenced files, answer keys and selected source excerpts. Review the downloadable copy before sharing.")
   );
   $("#course-settings").open = !project.license;
 }
@@ -410,18 +415,20 @@ async function request(action) {
   updateToolbar();
   const editing = $(".layout");
   editing.inert = true;
-  announce(action === "preview" ? "Preparing preview…" : "Exporting course…");
+  const previewing = action.startsWith("preview");
+  const authorReview = action.endsWith("-review");
+  announce(previewing ? "Preparing preview…" : "Exporting course…");
   try {
     const response = await fetch(`/${action}`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(project)
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "The course could not be built.");
-    if (action === "preview") {
-      announce("Preview is ready.", "success", result.url);
+    if (previewing) {
+      announce(authorReview ? "Author Review preview is ready. This is a QA copy, not a learner export." : "Preview is ready.", "success", result.url);
     } else {
       dirty = false;
-      announce(`Course exported to ${result.destination}\nOpen ${result.file} in a browser to read it.`, "success");
+      announce(`${authorReview ? "QA copy" : "Course"} exported to ${result.destination}\nOpen ${result.file} in a browser. ${authorReview ? "Do not distribute this copy to learners." : ""}`, "success");
     }
   } catch (error) {
     announce(error.message || "The course could not be built.", "error");
@@ -429,7 +436,7 @@ async function request(action) {
     busy = false;
     editing.inert = false;
     updateToolbar();
-    if (action === "preview" && !$("#preview-link").hidden) $("#preview-link").focus();
+    if (previewing && !$("#preview-link").hidden) $("#preview-link").focus();
     else $(`#${action}`).focus();
   }
 }
@@ -470,7 +477,9 @@ $("#draft-file").addEventListener("change", async event => {
   }
 });
 $("#preview").addEventListener("click", () => request("preview"));
+$("#preview-review").addEventListener("click", () => request("preview-review"));
 $("#export").addEventListener("click", () => request("export"));
+$("#export-review").addEventListener("click", () => request("export-review"));
 window.addEventListener("beforeunload", event => {
   if (!dirty) return;
   event.preventDefault();

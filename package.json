@@ -1,6 +1,6 @@
 {
   "name": "carry-education-spec",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,11 +8,16 @@
     "validate": "node toolkit/validate.mjs",
     "read": "node reader/export.mjs",
     "test": "node --test",
-    "learn:prepare": "node toolkit/prepare.mjs"
+    "learn:prepare": "node toolkit/prepare.mjs",
+    "portfolio:capture": "node scripts/capture-portfolio.mjs",
+    "test:browser": "node scripts/capture-portfolio.mjs --check-only"
   },
   "dependencies": {
     "ajv": "^8.17.1",
     "markdown-it": "^15.0.3",
     "yaml": "^2.8.3"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
   }
 }

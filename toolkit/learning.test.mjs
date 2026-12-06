@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, link, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { Readable } from "node:stream";
@@ -69,6 +69,40 @@ test("exports the meeting with exact quotations, recall rubrics and session revi
   assert.doesNotMatch(html, /<script[^>]+src=/);
 });
 
+test("groups evidence per card by source segment with distinct excerpts and working citation targets", async t => {
+  const root = await fixture(t);
+  const extra = { source: "meeting", segment: "segment-1",
+    quote: "This prevents the repair team from guessing which unit needs service." };
+  await editJSON(root, "course.json", course => {
+    const first = course.objectives[0].evidence[0];
+    course.lessons[0].cards[0].evidence.push(first, first, extra);
+    course.lessons[0].cards[1].evidence = [first, extra];
+  });
+  const html = await renderCourse(root);
+  const procedure = html.match(/<article class="card" id="card-procedure">[\s\S]*?<\/article>/)[0];
+  assert.match(procedure, /Learning objectives/);
+  assert.match(procedure, /class="citations"/);
+  assert.match(procedure, /<details class="references"><summary>References .*\(3\)/);
+  assert.equal((procedure.match(/<details class="references">/g) ?? []).length, 1);
+  assert.equal((procedure.match(/id="reference-procedure-1"/g) ?? []).length, 1);
+  assert.equal((procedure.match(/href="#reference-procedure-1"/g) ?? []).length, 2);
+  assert.equal((procedure.match(/<blockquote>The coordinator asks for the serial number/g) ?? []).length, 1);
+  assert.equal((procedure.match(/<blockquote>This prevents the repair team/g) ?? []).length, 1);
+  assert.ok(procedure.indexOf('class="reading"') < procedure.indexOf('class="references"'));
+  assert.ok(procedure.indexOf('class="card-sources"') < procedure.indexOf('class="references"'));
+  const recall = html.match(/<article class="card" id="card-recall">[\s\S]*?<\/article>/)[0];
+  assert.match(recall, /class="prompt-text"[\s\S]*?<sup class="citations">/);
+  assert.equal((recall.match(/href="#reference-recall-1"/g) ?? []).length, 3);
+  assert.match(recall, /References .*\(1\)/);
+  // Every citation and every return link must resolve to a unique ID.
+  const ids = [...html.matchAll(/\bid="((?:citation|reference)-[^"]+)"/g)].map(match => match[1]);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const [, id] of html.matchAll(/href="#((?:citation|reference)-[^"]+)"/g)) {
+    assert.ok(ids.includes(id), `missing target ${id}`);
+  }
+  assert.doesNotMatch(html, /class="source-evidence"/);
+});
+
 test("rejects missing segments and altered quotations with useful context", async t => {
   const root = await fixture(t);
   await editJSON(root, "questions.json", bank => {
@@ -89,6 +123,83 @@ test("rejects invalid open-answer scoring and source ranges", async t => {
   assert.equal(result.valid, false);
   assert.match(result.issues.join("\n"), /end time requires an earlier/);
   assert.match(result.issues.join("\n"), /correct/);
+});
+
+test("validates the optional authored completion takeaways", async t => {
+  const root = await fixture(t);
+  await editJSON(root, "course.json", course => { course.completion = { takeaways: ["Collect complete information."] }; });
+  assert.equal((await validatePackage(root)).valid, true);
+  await editJSON(root, "course.json", course => { course.completion.takeaways = [" "]; });
+  assert.equal((await validatePackage(root)).valid, false);
+});
+
+test("editable learner download is opt-in and excludes full transcripts, unused questions and unrelated files", async t => {
+  const root = await fixture(t);
+  const normal = await renderCourse(root);
+  assert.doesNotMatch(normal, /id="editable-course-package"|id="download-editable-course"/);
+  await writeFile(path.join(root, "private-notes.md"), "Unrelated private material.");
+  await writeFile(path.join(root, "reading/procedure.md"), "Review the procedure. The literal text </script> must remain text.\n");
+  await editJSON(root, "sources/transcript.json", source => {
+    source.segments[0].text += " Confidential uncited sentence.";
+    source.segments.push({ id: "unused-segment", text: "Unpublished question evidence." });
+  });
+  await editJSON(root, "questions.json", bank => {
+    bank.items.push({ ...bank.items[0], id: "unused-item", prompt: "Unpublished question prompt.",
+      evidence: [{ source: "meeting", segment: "unused-segment", quote: "Unpublished question evidence." }] });
+  });
+  await editJSON(root, "course.json", course => {
+    course.completion = { shareEditablePackage: true };
+    course.objectives.push({ id: "unused-reference", description: "Unused private objective.", priority: "reference" });
+  });
+  const original = await readFile(path.join(root, "sources/transcript.json"), "utf8");
+  const html = await renderCourse(root);
+  assert.match(html, /id="download-editable-course"/);
+  assert.doesNotMatch(html, /Reaching the end is not a certification of mastery/);
+  assert.match(html, /You can revisit the material at any time/);
+  for (const marker of ["Unrelated private material.", "Confidential uncited sentence.", "Unpublished question evidence.", "Unpublished question prompt.", "Unused private objective."]) {
+    assert.ok(!html.includes(marker), "Unused material must not appear in an opted-in HTML export.");
+  }
+  const payload = html.match(/<script type="application\/json" id="editable-course-package">([\s\S]*?)<\/script>/)[1];
+  const project = JSON.parse(payload);
+  assert.equal(project.files[0].path, "course.json");
+  assert.match(project.files.find(file => file.path === "reading/procedure.md").text, /<\/script>/);
+  assert.ok(!payload.includes("</script>"));
+  const manifest = JSON.parse(project.files.find(file => file.path === "course.json").text);
+  assert.equal(manifest.completion, undefined);
+  assert.match(manifest.sources[0].title, /\(selected excerpts\)$/);
+  assert.ok(!project.files.some(file => file.path === "sources/transcript.json" || file.path === "private-notes.md"));
+  const excerpt = JSON.parse(project.files.find(file => file.path === manifest.sources[0].src).text);
+  assert.ok(excerpt.segments[0].text.includes(manifest.objectives[0].evidence[0].quote));
+  assert.equal(excerpt.segments[0].start, 120);
+  assert.ok(!excerpt.segments.some(segment => segment.id === "unused-segment"));
+  const bank = JSON.parse(project.files.find(file => file.path === manifest.banks[0]).text);
+  assert.ok(!bank.items.some(item => item.id === "unused-item"));
+  const reopened = await temporary(t);
+  await writePackageFiles(reopened, project);
+  assert.equal((await validatePackage(reopened)).valid, true);
+  assert.doesNotMatch(await renderCourse(reopened), /id="download-editable-course"/);
+  assert.equal(await readFile(path.join(root, "sources/transcript.json"), "utf8"), original);
+});
+
+test("editable download cannot copy a registered transcript as a widget configuration", async t => {
+  const root = await fixture(t);
+  await editJSON(root, "course.json", course => {
+    course.completion = { shareEditablePackage: true };
+    course.lessons[0].cards[0].blocks.push({ type: "widget", widget: "example.widget", version: 1,
+      config: "sources/transcript.json", fallback: "reading/procedure.md" });
+  });
+  await assert.rejects(renderCourse(root), /registered source transcript is also referenced/);
+});
+
+test("editable download excludes a registered transcript even when referenced through a hard link", async t => {
+  const root = await fixture(t);
+  await link(path.join(root, "sources/transcript.json"), path.join(root, "aliased-config.json"));
+  await editJSON(root, "course.json", course => {
+    course.completion = { shareEditablePackage: true };
+    course.lessons[0].cards[0].blocks.push({ type: "widget", widget: "example.widget", version: 1,
+      config: "aliased-config.json", fallback: "reading/procedure.md" });
+  });
+  await assert.rejects(renderCourse(root), /registered source transcript is also referenced/);
 });
 
 test("package transport preserves external edits, arbitrary attachments and widget sources", async t => {
@@ -148,6 +259,22 @@ test("server prepares, previews and atomically exports canonical packages locall
   const reopened = JSON.parse(await readFile(path.join(exported.data.destination, "package-files.json"), "utf8"));
   assert.deepEqual(reopened, result.data.project);
   assert.equal((await validatePackage(path.join(exported.data.destination, "course"))).valid, true);
+  const authorPreview = await request(server, "/preview-review", result.data.project);
+  assert.equal(authorPreview.code, 200);
+  const previewHtml = await new Promise(resolve => {
+    const req = Readable.from([]);
+    req.method = "GET"; req.url = authorPreview.data.url;
+    req.headers = { host: "127.0.0.1:4176" };
+    server.emit("request", req, { writeHead(code) { assert.equal(code, 200); }, end(data) { resolve(data); } });
+  });
+  assert.match(previewHtml, /data-mode="author-review"/);
+  const authorExport = await request(server, "/export-review", result.data.project);
+  assert.equal(authorExport.code, 200);
+  assert.match(authorExport.data.file, /-author-review\.html$/);
+  const authorHtml = await readFile(path.join(authorExport.data.destination, authorExport.data.file), "utf8");
+  assert.match(authorHtml, /id="author-review"/);
+  assert.doesNotMatch(await readFile(path.join(exported.data.destination, exported.data.file), "utf8"), /id="author-review"/);
+  assert.deepEqual(JSON.parse(await readFile(path.join(authorExport.data.destination, "package-files.json"), "utf8")), result.data.project);
   const rejected = await request(server, "/export", result.data.project, "https://attacker.example");
   assert.equal(rejected.code, 403);
 });

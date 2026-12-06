@@ -103,13 +103,20 @@ export async function writeProject(directory, project) {
     }
   }
 
+  const takeaways = typeof project.completionTakeaways === "string"
+    ? [...new Set(project.completionTakeaways.split(/\r?\n/).map(line => line.trim()).filter(Boolean))] : [];
+  const shareEditablePackage = project.shareEditablePackage === true;
+  const profile = takeaways.length || shareEditablePackage ? "0.2" : "0.1";
   const course = {
-    format: "education-course/0.1",
+    format: `education-course/${profile}`,
     id: id(project.id),
     revision: project.revision,
     title: project.title,
     language: project.language,
     license: project.license,
+    ...(takeaways.length || shareEditablePackage ? { completion: {
+      ...(takeaways.length ? { takeaways } : {}), ...(shareEditablePackage ? { shareEditablePackage: true } : {})
+    } } : {}),
     lessons: requireList(project.lessons, "Add at least one lesson.").map(lesson => ({
       id: id(lesson.id),
       title: lesson.title,
@@ -122,7 +129,7 @@ export async function writeProject(directory, project) {
   };
   if (items.length) {
     course.banks = ["questions.yaml"];
-    put("questions.yaml", stringify({ format: "education-bank/0.1", id: "course-questions", items }));
+    put("questions.yaml", stringify({ format: `education-bank/${profile}`, id: "course-questions", items }));
   }
   put("course.json", JSON.stringify(course, null, 2) + "\n");
   for (const [name, data] of sources) {

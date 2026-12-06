@@ -37,7 +37,9 @@
 <div class="field"><label for="files">Package file</label><select id="files"></select></div>
 <div class="field"><label for="file-content">File contents</label><textarea id="file-content" rows="18" spellcheck="false"></textarea></div>
 <p id="binary" hidden>Binary attachment preserved. Edit text files using the selector.</p>
-<div class="actions"><button id="preview" type="button">Validate and preview</button><a id="preview-link" target="_blank" rel="noopener" hidden>Open preview</a><button id="export" type="button" class="primary">Export source folder and offline HTML</button></div>
+<label class="binary"><input type="checkbox" id="share-editable-package" disabled> Allow learners to download an editable course copy</label>
+<p id="share-editable-note">Opt in only if you can share the course readings, referenced files, answer keys and selected source excerpts. Review the downloadable copy before sharing. Requires profile 0.2.</p>
+<div class="actions"><button id="preview" type="button">Validate and preview</button><button id="preview-review" type="button">Author Review preview</button><a id="preview-link" target="_blank" rel="noopener" hidden>Open preview</a><button id="export" type="button" class="primary">Export source folder and offline HTML</button><button id="export-review" type="button">Export QA copy</button></div>
 </div>
 </section>
 <p id="status" role="status" aria-live="polite">Open a package or prepare a transcript to begin.</p>

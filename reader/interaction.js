@@ -2,15 +2,29 @@
   "use strict";
 
   const cards = [...document.querySelectorAll(".card")];
+  const authorReview = document.body?.dataset?.mode === "author-review";
   let currentCard;
 
-  function showCard(moveFocus) {
-    const id = location.hash.slice(1);
+  function showCard(moveFocus, id = location.hash.slice(1)) {
     const target = id && document.getElementById(id);
     const card = target?.closest?.(".card") ?? (id ? currentCard : null) ?? cards[0];
     if (!card) return;
-    for (const candidate of cards) candidate.hidden = candidate !== card;
+    const showAll = authorReview && document.body.dataset.reviewView === "all";
+    for (const candidate of cards) candidate.hidden = !showAll && candidate !== card;
     currentCard = card;
+    // Arriving at the wrap-up should not leave a long, previously opened
+    // navigation or practice drawer above it. Its own review links reopen them.
+    if (id === "course-complete") {
+      for (const drawerId of ["course-contents", "practice-review"]) {
+        const panel = document.getElementById(drawerId);
+        if (panel) panel.open = false;
+      }
+    }
+    // Fragment links to a reference must reveal its collapsed drawer before
+    // focus and scrolling; backlinks use the same card navigation.
+    const drawer = target?.closest?.(".references");
+    if (drawer) drawer.open = true;
+    if (target?.matches?.("details.review, details.contents")) target.open = true;
     if (moveFocus && (!id || target)) {
       const heading = !target || target.matches(".card") ? card.querySelector("h2") : target;
       heading.focus({ preventScroll: true });
@@ -20,6 +34,17 @@
 
   showCard(false);
   window.addEventListener("hashchange", () => showCard(true));
+  if (authorReview) window.addEventListener("carry-review-view", event => showCard(false, event.detail));
+  for (const link of document.querySelectorAll(".citations a, .reference-backlinks a, .completion-actions a")) {
+    link.addEventListener("click", event => {
+      // A second click on the current fragment still needs to reopen a
+      // drawer the learner may have closed in the meantime.
+      if (link.hash === location.hash && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+        event.preventDefault();
+        showCard(true);
+      }
+    });
+  }
   document.querySelector(".contents")?.addEventListener("click", event => {
     if (event.target.closest("a")) event.currentTarget.open = false;
   });
@@ -42,7 +67,39 @@
 
   const records = new Map();
   const forms = [...document.querySelectorAll(".question")];
+  for (const drawer of document.querySelectorAll(".references")) {
+    drawer.addEventListener("toggle", () => {
+      if (!drawer.open) return;
+      for (const form of drawer.closest(".card").querySelectorAll(".question")) form.dataset.supported = "true";
+    });
+  }
   function refreshReview() {
+    const summary = document.getElementById("completion-practice-status");
+    const outcomes = document.getElementById("completion-results");
+    if (summary && outcomes && !authorReview) {
+      const ids = new Set(forms.map(form => form.dataset.item));
+      const counts = { correct: 0, review: 0, "self-reported": 0, supported: 0 };
+      let assessed = 0;
+      for (const id of ids) {
+        const result = records.get(id)?.result;
+        if (result && Object.hasOwn(counts, result)) {
+          counts[result]++;
+          assessed++;
+        }
+      }
+      summary.textContent = `Recorded results: ${assessed} of ${ids.size} question${ids.size === 1 ? "" : "s"}.`;
+      outcomes.replaceChildren();
+      for (const [count, label] of [
+        [counts.correct, "Answered correctly"], [counts.review, "Review recommended"],
+        [counts["self-reported"], "Self-assessed explanation"], [counts.supported, "Practiced with support"],
+        [ids.size - assessed, "Not yet assessed"]
+      ]) {
+        if (!count) continue;
+        const item = document.createElement("li");
+        item.textContent = `${label}: ${count}`;
+        outcomes.append(item);
+      }
+    }
     const list = document.getElementById("review-list");
     if (!list) return;
     list.replaceChildren();
@@ -52,12 +109,13 @@
       const link = document.createElement("a");
       link.href = `#${form.closest(".card").id}`;
       const label = { correct: "Answered correctly", review: "Review recommended", "self-reported": "Self-assessed explanation", supported: "Practiced with support" };
-      link.textContent = `${form.querySelector(".prompt").textContent} — ${result ? label[result.result] : "Not yet assessed"}`;
+      link.textContent = `${form.querySelector(".prompt-text").textContent} — ${result ? label[result.result] : "Not yet assessed"}`;
       li.append(link);
       list.append(li);
     }
   }
   function record(form, result) {
+    if (authorReview) return; // Author simulations are never learner practice.
     records.set(form.dataset.item, { item: form.dataset.item, revision: Number(form.dataset.revision), result,
       objectives: form.dataset.objectives.split(" ").filter(Boolean), at: new Date().toISOString() });
     refreshReview();
@@ -74,6 +132,23 @@
     document.body.append(a);
     a.click();
     a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  document.getElementById("completion-save-progress")?.addEventListener("click", () => {
+    document.getElementById("save-progress")?.click();
+  });
+  document.getElementById("download-editable-course")?.addEventListener("click", () => {
+    const payload = document.getElementById("editable-course-package");
+    if (!payload) return;
+    const json = JSON.stringify(JSON.parse(payload.textContent));
+    const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${document.body.dataset.course}-editable.json`;
+    link.hidden = true;
+    document.body.append(link);
+    link.click();
+    link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
   document.getElementById("open-progress")?.addEventListener("change", async event => {
@@ -145,6 +220,8 @@
     const parts = [...form.querySelectorAll(".part")];
     form.addEventListener("submit", event => {
       event.preventDefault();
+      // A drawer may still be open after clearing a practice record.
+      if (form.closest(".card")?.querySelector?.(".references[open]")) form.dataset.supported = "true";
       const states = parts.map(part => evaluate(part, form));
       parts.forEach((part, index) => updateResult(part, states[index]));
       if (states.includes("empty")) return;
@@ -165,7 +242,7 @@
       part.dataset.assessment = button.dataset.assess;
       states[parts.indexOf(part)] = button.dataset.assess;
       record(form, states.every(state => ["correct", "self-reported"].includes(state)) ? "self-reported" : "review");
-      part.querySelector(".result").textContent = "Self-assessment recorded. You can revisit this question at any time.";
+      part.querySelector(".result").textContent = authorReview ? "Test self-assessment completed." : "Self-assessment recorded. You can revisit this question at any time.";
     });
     form.addEventListener("input", event => {
       const field = event.target.name || event.target.id;

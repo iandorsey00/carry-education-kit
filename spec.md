@@ -228,11 +228,11 @@ For complete repository examples, see [astronomy with audio](examples/astronomy/
 
 ## Profile 0.2 — source-linked practice
 
-Profile 0.2 uses `education-course/0.2` and `education-bank/0.2`. Its complete field reference is [profile-0.2.schema.json](schema/profile-0.2.schema.json). The baseline 0.1 profile above stays supported under its original schema. Select 0.2 when using the additions below. Use the matching bank version within each course. Migrating a 0.1 course consists of updating its course and bank format strings, retaining stable IDs and adding only the fields you need. Keep an original copy before migration. Existing 0.1 visual builder drafts continue to use their original format.
+Profile 0.2 uses `education-course/0.2` and `education-bank/0.2`. Its complete field reference is [profile-0.2.schema.json](schema/profile-0.2.schema.json). The baseline 0.1 profile above stays supported under its original schema. Select 0.2 when using the additions below. Use the matching bank version within each course. Migrating a 0.1 course consists of updating its course and bank format strings, retaining stable IDs and adding only the fields you need. Keep an original copy before migration. Visual builder drafts continue to export as 0.1 unless the author uses the 0.2 completion options.
 
 | Entity | Additional fields |
 | --- | --- |
-| Course | Optional `goals` text and `sources` array. |
+| Course | Optional `goals` text, `sources` array, and `completion` object with optional nonempty, unique `takeaways` text array and/or boolean `shareEditablePackage`. |
 | Source | Required `id`, `title`, positive integer `revision` and package-relative JSON `src`. Optional HTTPS `url` without credentials. |
 | Objective | Optional positive integer `revision`, `priority` (`essential`, `supporting` or `reference`) and `evidence`. Missing priority carries no scheduling behavior. |
 | Card and question item | Optional `evidence`. Existing `objectives` links stay available. |
@@ -240,9 +240,13 @@ Profile 0.2 uses `education-course/0.2` and `education-bank/0.2`. Its complete f
 
 An evidence array contains `{ "source": "meeting", "segment": "segment-1", "quote": "Exact source text" }` objects. Source and segment IDs must exist. Quotes must be exact substrings of their segments. Source transcript JSON uses `format: "education-transcript/1"` and a nonempty `segments` array. Each segment has a unique `id`, nonempty `text` and optional nonnegative `start` and `end` in seconds. `end` requires `start` and must be later. Times are supplied evidence and must never be invented. Source files use the same package path and 1 MiB source limits as other structured content.
 
-The reader shows selected evidence quotations and source revisions alongside linked objectives, cards and questions. It displays supplied times and optional external source links. It embeds only evidence quotations from source files, unless authors separately include full source text in a reading or media block. External links need access to the source service. Do not infer factual support from a matching quotation alone.
+The reference reader displays numbered citations alongside linked objectives, cards and questions; a per-card references drawer groups distinct excerpts from each source segment and provides return links. It displays source revisions, supplied times and optional external source links. It embeds only evidence quotations from source files, unless authors separately include full source text in a reading or media block. External links need access to the source service. Do not infer factual support from a matching quotation alone.
 
 Self-assessment asks for a written answer before revealing the reference and checklist. Learners compare meaning and record their own assessment. Readers must distinguish this from deterministic scoring. Keywords are not used to grade explanations. The example question bank supplies a realistic application scenario as an ordinary item with `demand: "apply"`.
+
+The optional `completion.takeaways` array contains concise author-provided summary statements, for example `"completion": { "takeaways": ["Collect complete information before forwarding a request."] }`. The reference reader presents a course wrap-up after the last card in either profile, using authored takeaways when supplied or learning objectives as a review list when available. Practice results are summarized separately from completion and are not a prerequisite for reaching the wrap-up. Visual builder drafts with completion takeaways or an editable learner download export as profile 0.2; drafts without either continue to export as profile 0.1.
+
+Only when `completion.shareEditablePackage` is explicitly `true` does the reference exporter embed a downloadable `carry-package-files/1` learner copy. The copy includes the manifest, referenced readings and media/configuration files, used question items and their answer keys. Registered transcript files are replaced by labeled selected-excerpt transcripts containing the quotations displayed as evidence, with supplied segment IDs and times retained. Unreferenced files and unused question items are not included. Authoritative sources are not modified. The copy does not automatically opt into sharing on re-export. Authors must review the downloadable content and have rights to share it, including referenced files that may contain more information than their rendered presentation. The feature does not confer additional rights or restrict copying of the underlying HTML.
 
 ### Canonical package transport
 

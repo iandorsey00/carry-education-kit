@@ -59,10 +59,13 @@ body {
   border-block-end: 1px solid var(--divider);
 }
 
-h1, h2, h3 { line-height: 1.2; }
+h1, h2, h3, h4, h5, h6 { line-height: 1.25; }
 h1 { font-size: 1.375rem; margin: 0; }
 h2 { font-size: 1.875rem; margin: 0; }
-h3 { font-size: 1.25rem; }
+h3 { font-size: 1.375rem; }
+h4 { font-size: 1.25rem; }
+h5 { font-size: 1.125rem; }
+h6 { font-size: 1rem; }
 
 .card { padding-block: 1.75rem 2rem; }
 .card-header { margin-block-end: 1.375rem; }
@@ -72,8 +75,44 @@ h3 { font-size: 1.25rem; }
 .content blockquote { margin-inline: 0; padding-inline-start: 1rem; border-inline-start: 3px solid var(--divider); }
 .content pre { padding: 0.75rem; background: var(--raised); white-space: pre-wrap; }
 .fallback { padding-inline-start: 1rem; border-inline-start: 3px solid var(--divider); }
+.reading :is(h3, h4, h5, h6), figure details :is(h3, h4, h5, h6) {
+  margin-block: 1.5rem .5rem;
+  font-weight: 650;
+}
+.reading :is(h3, h4, h5, h6) + :is(p, ul, ol, figure, .markdown-table),
+figure details :is(h3, h4, h5, h6) + :is(p, ul, ol, figure, .markdown-table) {
+  margin-block-start: .5rem;
+}
 .reading > :first-child { margin-block-start: 0; }
 .reading > :last-child { margin-block-end: 0; }
+
+.markdown-table {
+  max-inline-size: 100%;
+  margin-block: 1rem;
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--divider);
+  border-radius: 6px;
+}
+.markdown-table table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.markdown-table :is(th, td) {
+  padding: .7rem .85rem;
+  text-align: start;
+  vertical-align: top;
+  border-block-end: 1px solid var(--divider);
+}
+.markdown-table :is(th, td) + :is(th, td) { border-inline-start: 1px solid var(--divider); }
+.markdown-table th { background: var(--raised); font-weight: 600; }
+.markdown-table tbody tr:last-child td { border-block-end: 0; }
+@media (max-width: 480px) {
+  .markdown-table :is(th, td) { padding: .6rem .65rem; }
+}
 
 a { color: var(--accent); text-underline-offset: 0.2em; }
 a:hover { color: var(--accent-hover); }
@@ -204,11 +243,73 @@ button.secondary:hover { color: var(--text); background: var(--raised); }
 }
 
 textarea { width: 100%; box-sizing: border-box; padding: .75rem; font: inherit; line-height: 1.6; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 4px; }
-.learning-objective { border-left: 3px solid var(--divider); padding: .25rem 1rem; margin-bottom: 1.5rem; }
-.source-evidence { margin: 1rem 0; font-size: .95rem; overflow-wrap: anywhere; }
-.source-evidence blockquote { white-space: pre-wrap; }
+.learning-objective {
+  padding: .75rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--divider);
+  border-radius: 6px;
+}
+.learning-objective p { margin: 0; }
+.learning-objective p + p { margin-block-start: .375rem; }
+.objective-label {
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--secondary);
+}
+.citations { font-size: .75em; line-height: 0; font-weight: 500; }
+.citations a {
+  display: inline-block;
+  padding-inline: .12em;
+  text-decoration: none;
+  line-height: 1.5;
+}
+.citations a:hover, .citations a:focus-visible { text-decoration: underline; }
+.card-sources { font-size: .875rem; color: var(--secondary); margin-block-end: 0; }
+.references { border-block-start: 1px solid var(--divider); font-size: .9rem; }
+.references summary { font-weight: 600; }
+.reference-count { color: var(--secondary); font-weight: 400; }
+.references ol { margin-block: .25rem 0; padding-inline-start: 1.75rem; }
+.references li { padding: .5rem .25rem .75rem; scroll-margin-block-start: 1rem; }
+.references li + li { border-block-start: 1px solid var(--divider); }
+.references li:target { background: var(--selection); border-radius: 4px; }
+.reference-citation { margin: 0; }
+.reference-citation span { color: var(--secondary); }
+.references blockquote { white-space: pre-wrap; margin-block: .5rem; color: var(--text); }
+.reference-backlinks { display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin-block-start: .5rem; font-size: .85rem; }
+.reference-source { display: inline-block; }
 .reference-answer { margin-top: 1rem; padding: 1rem; background: var(--raised); }
 .reference-answer button { margin-top: .5rem; }
 .review { margin-top: 1rem; }
 .review input { max-width: 100%; }
 .review li { margin-bottom: .75rem; }
+
+/* A course wrap-up is separate from the numbered content cards. */
+.completion-header { padding-block: 1.25rem; text-align: center; border-block-end: 1px solid var(--divider); }
+.completion-mark {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin: .75rem auto;
+  background: var(--selection);
+  color: var(--success);
+  border-radius: 50%;
+  font-size: 1.75rem;
+  font-weight: 600;
+}
+.completion-header p { margin-block: .75rem 0; }
+.completion-note { font-size: .9rem; color: var(--secondary); }
+.completion-section {
+  border: 1px solid var(--divider);
+  border-radius: 8px;
+  padding: 1rem;
+  background: var(--surface);
+}
+.completion-section > :first-child { margin-block-start: 0; }
+.completion-section > :last-child { margin-block-end: 0; }
+.completion-section h3 { margin-block-end: .5rem; }
+.takeaway-list, .completion-results { padding-inline-start: 1.5rem; margin-block: .5rem; }
+.takeaway-list li + li, .completion-results li + li { margin-block-start: .5rem; }
+.completion-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.completion-link { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid var(--border); border-radius: 6px; text-decoration: none; }
+.completion-link:hover { background: var(--raised); text-decoration: underline; }

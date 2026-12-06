@@ -17,3 +17,11 @@ The local server retains exact Host and Origin checks, request bounds, source pa
 The acceptance example covers selected fictional meeting excerpts, bilingual source text, recall, application, responsibilities, reference information and follow-up review. Automated checks cover legacy examples, malformed packages, transcript normalization, evidence validation, preservation of files and widgets, source redaction in HTML and the actual server prepare/preview/export handlers. The handlers can be tested without a loopback listener. Browser interaction, actual retention improvements and generated-content quality also require hands-on evaluation, as described in the walkthrough.
 
 Subsequent work should follow observed needs. Strong candidates include more approachable structured package editing and draft recovery. Audio acquisition, OCR, provider integrations and automatic spaced scheduling need separate evidence of workflow benefit. Carry remains a separate mathematics and physics website and has no runtime role here.
+
+## Reader and author review
+
+The reader keeps evidence on demand: citations retain their objective, card or question scope, group quotations by source segment per card and link to the corresponding collapsed reference entry. Markdown headings are rebased below the card title and tables retain their semantics while scrolling on narrow screens.
+
+Author Review is an explicitly separate offline export or preview. Its question simulations exercise the same reader feedback handlers without recording learner progress. Automated checks cover navigation, internal links, images and supported question behavior; they cannot validate factual accuracy, pedagogical quality or all media and widget interactions.
+
+Course completion shows authored takeaways or the objectives available for review and reports actual recorded practice outcomes. An author may opt into a learner-editable JSON download. The exporter constructs it from referenced files, used items and displayed source excerpts rather than copying the working directory; the canonical source remains unchanged, and the adapted copy must opt in again before sharing. Author review of all included content is still necessary.

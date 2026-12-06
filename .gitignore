@@ -1,3 +1,9 @@
 node_modules/
 /courses/
-/astronomy.html
+# Local exports and downloaded author/learner records are not source files.
+/*.html
+/package-files.json
+/builder-draft.json
+/generation-request.txt
+/*-editable.json
+/*-practice.json

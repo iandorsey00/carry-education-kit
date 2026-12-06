@@ -82,3 +82,28 @@ test("reports invalid choice scoring through the package validator", async t => 
   }]);
   await assert.rejects(writeProject(folder, project), /correct.*fewer than 1/);
 });
+
+test("authored completion takeaways opt a visual draft into profile 0.2 with a matching question bank", async t => {
+  const folder = await temporary(t);
+  const project = draft([{
+    id: "choice", type: "questions", kind: "single-choice", revision: 1, mode: "practice",
+    label: "Answer", prompt: "Choose one", options: [{ id: "one", label: "1", correct: true }, { id: "two", label: "2" }]
+  }]);
+  project.completionTakeaways = "  Remember the steps.\n\nCheck your work.\nRemember the steps. ";
+  const course = await writeProject(folder, project);
+  assert.equal(course.format, "education-course/0.2");
+  assert.deepEqual(course.completion.takeaways, ["Remember the steps.", "Check your work."]);
+  const bank = parse(await readFile(path.join(folder, "questions.yaml"), "utf8"));
+  assert.equal(bank.format, "education-bank/0.2");
+  assert.match(await renderCourse(folder), /<li>Remember the steps\.<\/li>/);
+});
+
+test("visual builder opts into an editable learner copy explicitly, including when there are no takeaways", async t => {
+  const folder = await temporary(t);
+  const project = draft([{ id: "text", type: "markdown", body: "Study the example." }]);
+  project.shareEditablePackage = true;
+  const course = await writeProject(folder, project);
+  assert.equal(course.format, "education-course/0.2");
+  assert.deepEqual(course.completion, { shareEditablePackage: true });
+  assert.match(await renderCourse(folder), /id="download-editable-course"/);
+});

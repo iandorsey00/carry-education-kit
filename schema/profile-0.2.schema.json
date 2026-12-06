@@ -126,6 +126,23 @@
         "goals": {
           "$ref": "#/$defs/text"
         },
+        "completion": {
+          "type": "object",
+          "additionalProperties": false,
+          "anyOf": [
+            { "required": ["takeaways"] },
+            { "required": ["shareEditablePackage"] }
+          ],
+          "properties": {
+            "takeaways": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/text" }
+            },
+            "shareEditablePackage": { "type": "boolean" }
+          }
+        },
         "sources": {
           "type": "array",
           "items": {

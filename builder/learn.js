@@ -32,6 +32,25 @@ function showFile() {
   $("#file-content").value = isText ? entry.text : "";
 }
 
+function editableManifest() {
+  const entry = project?.files.find(file => file.path === "course.json");
+  try {
+    const course = JSON.parse(entry.text);
+    if (course?.format === "education-course/0.2" &&
+        (course.completion === undefined || (course.completion && typeof course.completion === "object" && !Array.isArray(course.completion)))) {
+      return { entry, course };
+    }
+  } catch { /* Incomplete/invalid text is handled by the validator. */ }
+  return null;
+}
+
+function syncEditableSharing() {
+  const manifest = editableManifest();
+  const control = $("#share-editable-package");
+  control.disabled = !manifest;
+  control.checked = manifest?.course.completion?.shareEditablePackage === true;
+}
+
 function openProject(value) {
   if (value?.format !== "carry-package-files/1" || !Array.isArray(value.files) || !value.files.length ||
       value.files.length > 1000 || value.files.some(entry => typeof entry?.path !== "string" ||
@@ -50,6 +69,7 @@ function openProject(value) {
   $("#package-editor").hidden = false;
   $("#preview-link").hidden = true;
   showFile();
+  syncEditableSharing();
   dirty = false;
 }
 
@@ -98,6 +118,23 @@ $("#files").addEventListener("change", showFile);
 $("#file-content").addEventListener("input", () => {
   project.files[Number($("#files").value)].text = $("#file-content").value;
   changed();
+  syncEditableSharing();
+});
+$("#share-editable-package").addEventListener("change", event => {
+  const manifest = editableManifest();
+  if (!manifest) { syncEditableSharing(); return; }
+  const { entry, course } = manifest;
+  if (event.target.checked) {
+    course.completion ??= {};
+    course.completion.shareEditablePackage = true;
+  } else if (course.completion) {
+    delete course.completion.shareEditablePackage;
+    if (!Object.keys(course.completion).length) delete course.completion;
+  }
+  entry.text = JSON.stringify(course, null, 2) + "\n";
+  if (project.files[Number($("#files").value)] === entry) showFile();
+  changed();
+  syncEditableSharing();
 });
 $("#package").addEventListener("change", event => run(async () => {
   const [file] = event.target.files;
@@ -143,18 +180,18 @@ $("#save").addEventListener("click", () => {
 $("#generation").addEventListener("click", () => {
   if (prompt) download("generation-request.txt", prompt, "text/plain;charset=utf-8");
 });
-for (const action of ["preview", "export"]) {
+for (const action of ["preview", "preview-review", "export", "export-review"]) {
   $(`#${action}`).addEventListener("click", () => run(async () => {
     if (!project) throw new Error("Open or prepare a package first.");
     status("Validating package…");
     const result = await post(action, project);
-    if (action === "preview") {
+    if (action.startsWith("preview")) {
       $("#preview-link").href = result.url;
       $("#preview-link").hidden = false;
-      status("Validated. Open preview to review explanations, evidence and questions.");
+      status(action === "preview-review" ? "Validated. Open Author Review preview to inspect answers and run checks." : "Validated. Open preview to review explanations, evidence and questions.");
     } else {
       dirty = false;
-      status(`Exported to ${result.destination}. Share ${result.file} after reviewing selected source quotations. Keep course/ as the editable source.`);
+      status(action === "export-review" ? `QA copy exported to ${result.destination}. Open ${result.file} to test the course. Do not share this copy with learners.` : `Exported to ${result.destination}. Share ${result.file} after reviewing selected source quotations. Keep course/ as the editable source.`);
     }
   }));
 }

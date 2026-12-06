@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+
+- Replace repeated source blocks with numbered citations and collapsible per-card references.
+- Improve Markdown heading hierarchy and responsive table styling.
+- Add opt-in Author Review previews and offline QA exports with card navigation, answer keys, response simulations and smoke checks.
+- Add a course completion screen with author-provided takeaways, practice outcomes and review actions.
+- Allow authors to offer an editable learner JSON copy containing used course files, questions and selected evidence excerpts without including the registered full transcript or unrelated files.
+- Improve first-pass assessment guidance and add reproducible fictional-example screenshots and browser checks.
+
 ## 0.3.0
 
 - Add a local transcript-to-learning preparation workflow with downloadable external AI generation requests and a CLI.
