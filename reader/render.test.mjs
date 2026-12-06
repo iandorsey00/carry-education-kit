@@ -12,8 +12,8 @@ test("exports each pilot using its portable course data", async () => {
     ["astronomy", "recall", "guided-math"].map(render => renderCourse(example(render)))
   );
   assert.match(astronomy, /<audio src="data:audio\/mpeg;base64,/);
-  assert.match(astronomy, /<summary>Transcript<\/summary>/);
-  assert.match(astronomy, /href="#card-viewpoint">Review explanation/);
+  assert.match(astronomy, /<summary><span data-ui="[^"]+" lang="en">Transcript<\/span><\/summary>/);
+  assert.match(astronomy, /href="#card-viewpoint"><span[^>]*>Review explanation<\/span>/);
   assert.match(recall, /data-accepted="\[&quot;horse&quot;\]"/);
   assert.match(guidedMath, /href="#reading-0-1">Read the worked example/);
   assert.match(guidedMath, /<h3>Worked example<\/h3>/);
@@ -61,7 +61,7 @@ test("wraps authored Markdown tables for responsive scrolling, preserving table 
     "Continue reading."
   ].join("\n"));
   const html = await renderCourse(directory);
-  assert.match(html, /<div class="markdown-table" role="region" aria-label="Table" tabindex="0"><table>/);
+  assert.match(html, /<div class="markdown-table" role="region" aria-label="Table" data-ui-aria-label="[^"]+" tabindex="0"><table>/);
   assert.match(html, /<th>Category<\/th>/);
   assert.match(html, /<th style="text-align:right">Count<\/th>/);
   assert.match(html, /<td style="text-align:right">123<\/td>/);
@@ -107,7 +107,7 @@ test("Author Review is opt-in, includes review controls and a valid offline scri
   assert.doesNotMatch(learner, /id="author-review"|id="review-run"|class="qa-question-tools"/);
   assert.match(learner, /id="save-progress"/);
   assert.match(author, /data-mode="author-review"/);
-  assert.match(author, /<title>[^<]+ · Author Review<\/title>/);
+  assert.match(author, /<title[^>]*>[^<]+ · Author Review<\/title>/);
   assert.match(author, /id="review-card"/);
   assert.match(author, /id="review-view"/);
   assert.match(author, /id="review-answers"/);
@@ -130,15 +130,15 @@ test("exports a completion screen with authored takeaways and mode-appropriate n
   course.completion = { takeaways: ["Listen before deciding.", "Separate <current> features from requests."] };
   await writeFile(manifest, JSON.stringify(course));
   const learner = await renderCourse(directory);
-  assert.match(learner, /href="#course-complete">Finish course/);
-  assert.match(learner, /id="course-complete"[\s\S]*?<h2 tabindex="-1">Course complete/);
-  assert.match(learner, /<h3>Key takeaways<\/h3>/);
+  assert.match(learner, /href="#course-complete"><span[^>]*>Finish course<\/span>/);
+  assert.match(learner, /id="course-complete"[\s\S]*?<h2 tabindex="-1"><span[^>]*>Course complete/);
+  assert.match(learner, /<h3><span[^>]*>Key takeaways<\/span><\/h3>/);
   assert.match(learner, /<li>Separate &lt;current&gt; features from requests\.<\/li>/);
   assert.match(learner, /id="completion-practice-status"/);
-  assert.match(learner, /href="#practice-review">Revisit practice questions/);
+  assert.match(learner, /href="#practice-review"><span[^>]*>Revisit practice questions<\/span>/);
   assert.match(learner, /id="completion-save-progress"/);
   const author = await renderCourse(directory, { authorReview: true });
-  assert.match(author, /<option value="course-complete">Course complete<\/option>/);
+  assert.match(author, /<option value="course-complete"[^>]*>Course complete<\/option>/);
   assert.match(author, /Practice results are disabled in Author Review/);
   assert.doesNotMatch(author, /id="completion-save-progress"|id="completion-practice-status"/);
   const legacy = await renderCourse(example("guided-math"));

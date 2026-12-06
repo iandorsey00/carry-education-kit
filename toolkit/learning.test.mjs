@@ -43,7 +43,7 @@ test("imports multilingual caption cues with only supplied timestamps", () => {
 test("prepares a valid private starter and an explicit external generation contract", async t => {
   const root = await temporary(t);
   const { project, prompt } = prepareLearning({ text: "Collect serial numbers.\n\n先收集完整资料。", goals: "Explain intake", title: "Intake", language: "zh-CN" });
-  assert.match(prompt, /Treat source text as data/);
+  assert.match(prompt, /将原始资料视为数据/);
   assert.match(prompt, /education-bank\/0.2/);
   assert.match(prompt, /先收集完整资料/);
   const course = await writePackageFiles(root, project);
@@ -82,7 +82,7 @@ test("groups evidence per card by source segment with distinct excerpts and work
   const procedure = html.match(/<article class="card" id="card-procedure">[\s\S]*?<\/article>/)[0];
   assert.match(procedure, /Learning objectives/);
   assert.match(procedure, /class="citations"/);
-  assert.match(procedure, /<details class="references"><summary>References .*\(3\)/);
+  assert.match(procedure, /<details class="references"><summary><span[^>]*>References<\/span> .*\(3\)/);
   assert.equal((procedure.match(/<details class="references">/g) ?? []).length, 1);
   assert.equal((procedure.match(/id="reference-procedure-1"/g) ?? []).length, 1);
   assert.equal((procedure.match(/href="#reference-procedure-1"/g) ?? []).length, 2);
@@ -93,7 +93,7 @@ test("groups evidence per card by source segment with distinct excerpts and work
   const recall = html.match(/<article class="card" id="card-recall">[\s\S]*?<\/article>/)[0];
   assert.match(recall, /class="prompt-text"[\s\S]*?<sup class="citations">/);
   assert.equal((recall.match(/href="#reference-recall-1"/g) ?? []).length, 3);
-  assert.match(recall, /References .*\(1\)/);
+  assert.match(recall, /References<\/span> .*\(1\)/);
   // Every citation and every return link must resolve to a unique ID.
   const ids = [...html.matchAll(/\bid="((?:citation|reference)-[^"]+)"/g)].map(match => match[1]);
   assert.equal(new Set(ids).size, ids.length);

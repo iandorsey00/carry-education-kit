@@ -1,0 +1,140 @@
+{
+  "format": "education-course/0.2",
+  "id": "library-room-orientation",
+  "revision": 1,
+  "title": "图书馆研讨室使用指南",
+  "language": "zh-CN",
+  "license": "MIT",
+  "goals": "了解研讨室的预约方法与使用后的整理要求。",
+  "sources": [
+    {
+      "id": "meeting",
+      "revision": 1,
+      "title": "虚构的图书馆培训文字稿",
+      "src": "sources/transcript.json"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "reservation",
+      "revision": 1,
+      "description": "识别预约研讨室所需的信息。",
+      "priority": "essential",
+      "evidence": [
+        {
+          "source": "meeting",
+          "segment": "segment-1",
+          "quote": "预约研讨室时，请填写预约人姓名、使用时间和人数。"
+        }
+      ]
+    },
+    {
+      "id": "cleanup",
+      "revision": 1,
+      "description": "描述离开前的整理步骤。",
+      "priority": "essential",
+      "evidence": [
+        {
+          "source": "meeting",
+          "segment": "segment-2",
+          "quote": "离开前请整理桌椅，并将白板擦干净。"
+        }
+      ]
+    }
+  ],
+  "banks": [
+    "questions.json"
+  ],
+  "completion": {
+    "takeaways": [
+      "预约时填写姓名、使用时间和人数。",
+      "使用结束后整理桌椅、擦干净白板。"
+    ],
+    "shareEditablePackage": true
+  },
+  "lessons": [
+    {
+      "id": "room",
+      "title": "预约与使用",
+      "cards": [
+        {
+          "id": "reading",
+          "title": "如何使用研讨室",
+          "objectives": [
+            "reservation",
+            "cleanup"
+          ],
+          "evidence": [
+            {
+              "source": "meeting",
+              "segment": "segment-1",
+              "quote": "预约研讨室时，请填写预约人姓名、使用时间和人数。"
+            },
+            {
+              "source": "meeting",
+              "segment": "segment-2",
+              "quote": "离开前请整理桌椅，并将白板擦干净。"
+            }
+          ],
+          "blocks": [
+            {
+              "type": "markdown",
+              "src": "reading/guide.md"
+            }
+          ]
+        },
+        {
+          "id": "recognize",
+          "title": "检查预约信息",
+          "objectives": [
+            "reservation"
+          ],
+          "blocks": [
+            {
+              "type": "questions",
+              "bank": "library-questions",
+              "items": [
+                "reservation-info"
+              ],
+              "mode": "knowledge-check"
+            }
+          ]
+        },
+        {
+          "id": "recall",
+          "title": "填写关键词",
+          "objectives": [
+            "reservation"
+          ],
+          "blocks": [
+            {
+              "type": "questions",
+              "bank": "library-questions",
+              "items": [
+                "name"
+              ],
+              "mode": "practice"
+            }
+          ]
+        },
+        {
+          "id": "explain",
+          "title": "离开前的整理",
+          "objectives": [
+            "cleanup"
+          ],
+          "blocks": [
+            {
+              "type": "questions",
+              "bank": "library-questions",
+              "items": [
+                "cleanup-steps"
+              ],
+              "mode": "practice"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

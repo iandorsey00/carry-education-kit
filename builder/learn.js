@@ -1,3 +1,4 @@
+import { t, currentLocale, setupBuilderLanguage, errorText } from "/i18n/builder-ui.mjs";
 const $ = selector => document.querySelector(selector);
 let project;
 let prompt;
@@ -5,12 +6,16 @@ let dirty = false;
 let busy = false;
 const MAX_BYTES = 48 * 1024 * 1024;
 
-function status(text) { $("#status").textContent = text; }
+let lastStatus = () => t("Open a package or prepare a transcript to begin.");
+function status(compute) {
+  lastStatus = typeof compute === "function" ? compute : () => compute;
+  $("#status").textContent = lastStatus();
+}
 function changed() {
   dirty = true;
   $("#preview-link").hidden = true;
 }
-function canReplace() { return !dirty || confirm("Replace this package? Save package JSON first to keep your edits."); }
+function canReplace() { return !dirty || confirm(t("Replace this package? Save package JSON first to keep your edits.")); }
 
 function download(name, value, type = "application/json") {
   const url = URL.createObjectURL(new Blob([value], { type }));
@@ -86,9 +91,10 @@ async function run(action) {
   if (busy) return;
   busy = true;
   $("main").inert = true;
+  $("#interface-language").disabled = true;
   try { await action(); }
-  catch (error) { status(error.message); }
-  finally { busy = false; $("main").inert = false; }
+  catch (error) { status(() => errorText(error.message)); }
+  finally { busy = false; $("main").inert = false; $("#interface-language").disabled = false; }
 }
 
 $("#transcript-file").addEventListener("change", event => run(async () => {
@@ -97,7 +103,7 @@ $("#transcript-file").addEventListener("change", event => run(async () => {
   if (file.size > 1024 * 1024) throw new Error("Choose a transcript up to 1 MiB.");
   $("#transcript").value = await file.text();
   dirty = true;
-  status("Transcript loaded locally. Add your learning goals, then prepare the package.");
+  status(() => t("Transcript loaded locally. Add your learning goals, then prepare the package."));
 }));
 for (const input of document.querySelectorAll("#title, #language, #goals, #transcript")) {
   input.addEventListener("input", () => { dirty = true; });
@@ -112,7 +118,7 @@ $("#prepare").addEventListener("click", () => run(async () => {
   prompt = result.prompt;
   $("#generation").disabled = false;
   dirty = true;
-  status("Starter prepared. Save the AI generation request, give it to an approved assistant, then import its package JSON. The request includes the full transcript and goals.");
+  status(() => t("Starter prepared. Save the AI generation request, give it to an approved assistant, then import its package JSON. The request includes the full transcript and goals."));
 }));
 $("#files").addEventListener("change", showFile);
 $("#file-content").addEventListener("input", () => {
@@ -144,7 +150,7 @@ $("#package").addEventListener("change", event => run(async () => {
   openProject(JSON.parse(await file.text()));
   prompt = null;
   $("#generation").disabled = true;
-  status("Package opened. Review its files and validate before export.");
+  status(() => t("Package opened. Review its files and validate before export."));
 }));
 $("#folder").addEventListener("change", event => run(async () => {
   const files = [...event.target.files];
@@ -169,13 +175,13 @@ $("#folder").addEventListener("change", event => run(async () => {
   openProject({ format: "carry-package-files/1", files: entries });
   prompt = null;
   $("#generation").disabled = true;
-  status("Canonical package opened. Text files are editable and attachments are preserved. Validate to check references and schema.");
+  status(() => t("Canonical package opened. Text files are editable and attachments are preserved. Validate to check references and schema."));
 }));
 $("#save").addEventListener("click", () => {
-  if (!project) return status("Prepare or open a package first.");
+  if (!project) return status(() => t("Prepare or open a package first."));
   download("package-files.json", JSON.stringify(project, null, 2));
   dirty = false;
-  status("Package download started. Keep it to reopen your edits.");
+  status(() => t("Package download started. Keep it to reopen your edits."));
 });
 $("#generation").addEventListener("click", () => {
   if (prompt) download("generation-request.txt", prompt, "text/plain;charset=utf-8");
@@ -183,15 +189,15 @@ $("#generation").addEventListener("click", () => {
 for (const action of ["preview", "preview-review", "export", "export-review"]) {
   $(`#${action}`).addEventListener("click", () => run(async () => {
     if (!project) throw new Error("Open or prepare a package first.");
-    status("Validating package…");
+    status(() => t("Validating package…"));
     const result = await post(action, project);
     if (action.startsWith("preview")) {
       $("#preview-link").href = result.url;
       $("#preview-link").hidden = false;
-      status(action === "preview-review" ? "Validated. Open Author Review preview to inspect answers and run checks." : "Validated. Open preview to review explanations, evidence and questions.");
+      status(() => action === "preview-review" ? t("Validated. Open Author Review preview to inspect answers and run checks.") : t("Validated. Open preview to review explanations, evidence and questions."));
     } else {
       dirty = false;
-      status(action === "export-review" ? `QA copy exported to ${result.destination}. Open ${result.file} to test the course. Do not share this copy with learners.` : `Exported to ${result.destination}. Share ${result.file} after reviewing selected source quotations. Keep course/ as the editable source.`);
+      status(() => action === "export-review" ? t("QA copy exported to {destination}. Open {file} to test the course. Do not share this copy with learners.", result) : t("Exported to {destination}. Share {file} after reviewing selected source quotations. Keep course/ as the editable source.", result));
     }
   }));
 }
@@ -200,3 +206,9 @@ window.addEventListener("beforeunload", event => {
   event.preventDefault();
   event.returnValue = true;
 });
+
+setupBuilderLanguage(() => {
+  status(lastStatus);
+});
+$("#title").value = t("Meeting review");
+$("#language").value = currentLocale();

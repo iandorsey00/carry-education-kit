@@ -87,7 +87,7 @@
           assessed++;
         }
       }
-      summary.textContent = `Recorded results: ${assessed} of ${ids.size} question${ids.size === 1 ? "" : "s"}.`;
+      uiText(summary, () => t(ids.size === 1 ? "Recorded results: {count} of {total} question." : "Recorded results: {count} of {total} questions.", { count: assessed, total: ids.size }));
       outcomes.replaceChildren();
       for (const [count, label] of [
         [counts.correct, "Answered correctly"], [counts.review, "Review recommended"],
@@ -96,7 +96,7 @@
       ]) {
         if (!count) continue;
         const item = document.createElement("li");
-        item.textContent = `${label}: ${count}`;
+        uiText(item, () => `${t(label)}: ${count}`);
         outcomes.append(item);
       }
     }
@@ -109,7 +109,7 @@
       const link = document.createElement("a");
       link.href = `#${form.closest(".card").id}`;
       const label = { correct: "Answered correctly", review: "Review recommended", "self-reported": "Self-assessed explanation", supported: "Practiced with support" };
-      link.textContent = `${form.querySelector(".prompt-text").textContent} — ${result ? label[result.result] : "Not yet assessed"}`;
+      uiText(link, () => `${form.querySelector(".prompt-text").textContent} — ${t(result ? label[result.result] : "Not yet assessed")}`);
       li.append(link);
       list.append(li);
     }
@@ -167,8 +167,8 @@
       records.clear();
       for (const [key, entry] of imported) records.set(key, entry);
       refreshReview();
-      status.textContent = "Practice record opened. Review recommendations are available above.";
-    } catch (error) { status.textContent = error.message; }
+      uiText(status, () => t("Practice record opened. Review recommendations are available above."));
+    } catch (error) { uiText(status, () => errorText(error.message)); }
   });
   document.getElementById("clear-progress")?.addEventListener("click", () => {
     records.clear();
@@ -177,10 +177,10 @@
       delete form.dataset.supported;
       for (const part of form.querySelectorAll(".part")) delete part.dataset.assessment;
       for (const answer of form.querySelectorAll(".reference-answer")) answer.hidden = true;
-      for (const result of form.querySelectorAll(".result")) result.textContent = "";
+      for (const result of form.querySelectorAll(".result")) uiText(result, () => "");
     }
     refreshReview();
-    document.getElementById("progress-status").textContent = "Practice record cleared from this session.";
+    uiText(document.getElementById("progress-status"), () => t("Practice record cleared from this session."));
   });
 
   function evaluate(part, form) {
@@ -212,7 +212,7 @@
       empty: "Enter or select an answer."
     };
     const feedback = ["correct", "incorrect", "compare"].includes(state) && part.dataset.feedback ? ` ${part.dataset.feedback}` : "";
-    status.textContent = (message[state] ?? "") + feedback;
+    uiText(status, () => t(message[state] ?? "") + feedback);
     status.dataset.state = state;
   }
 
@@ -242,7 +242,7 @@
       part.dataset.assessment = button.dataset.assess;
       states[parts.indexOf(part)] = button.dataset.assess;
       record(form, states.every(state => ["correct", "self-reported"].includes(state)) ? "self-reported" : "review");
-      part.querySelector(".result").textContent = authorReview ? "Test self-assessment completed." : "Self-assessment recorded. You can revisit this question at any time.";
+      uiText(part.querySelector(".result"), () => t(authorReview ? "Test self-assessment completed." : "Self-assessment recorded. You can revisit this question at any time."));
     });
     form.addEventListener("input", event => {
       const field = event.target.name || event.target.id;
@@ -277,7 +277,7 @@
         input: inputs.get(`Sum-${column}`),
         answer: String(total % 10),
         instruction: column === width ? "Add the ones." : "Add the next column, including any carry.",
-        hint: `What is the ones digit of ${expression}?`
+        hint: () => t("What is the ones digit of {expression}?", { expression })
       });
       carry = Math.floor(total / 10);
       if (carry && column > 1) {
@@ -285,7 +285,7 @@
           input: inputs.get(`Carry-${column - 1}`),
           answer: String(carry),
           instruction: "Write the carry above the next column.",
-          hint: `How many tens are in ${expression}?`
+          hint: () => t("How many tens are in {expression}?", { expression })
         });
       }
     }
@@ -294,7 +294,7 @@
         input: inputs.get("Sum-0"),
         answer: String(carry),
         instruction: "Write the remaining carry at the left of the sum.",
-        hint: "Use the tens digit of the leftmost column total."
+        hint: () => t("Use the tens digit of the leftmost column total.")
       });
     }
 
@@ -304,13 +304,13 @@
       check.hidden = hint.hidden = !step;
       restart.hidden = Boolean(step);
       if (!step) {
-        status.textContent = `Complete. ${top} + ${bottom} = ${Number(top) + Number(bottom)}.`;
+        uiText(status, () => t("Complete. {top} + {bottom} = {sum}.", { top, bottom, sum: Number(top) + Number(bottom) }));
         if (focus) restart.focus();
         return;
       }
       step.input.disabled = false;
       step.input.hidden = false;
-      status.textContent = step.instruction;
+      uiText(status, () => t(step.instruction));
       if (focus) step.input.focus();
     }
 
@@ -321,7 +321,8 @@
       const step = steps[active];
       if (!step) return;
       if (step.input.value.trim() !== step.answer) {
-        status.textContent = step.input.value.trim() ? "Try that digit again." : "Enter a digit first.";
+        const message = step.input.value.trim() ? "Try that digit again." : "Enter a digit first.";
+        uiText(status, () => t(message));
         step.input.setAttribute("aria-invalid", "true");
         step.input.focus();
         step.input.select();
@@ -333,7 +334,7 @@
       showStep(true);
     });
     form.addEventListener("input", event => event.target.removeAttribute("aria-invalid"));
-    hint.addEventListener("click", () => { status.textContent = steps[active]?.hint ?? ""; });
+    hint.addEventListener("click", () => { uiText(status, steps[active]?.hint ?? (() => "")); });
     form.addEventListener("reset", event => {
       event.preventDefault();
       for (const input of inputs.values()) {

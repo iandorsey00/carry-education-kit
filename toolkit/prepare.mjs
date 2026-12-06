@@ -1,3 +1,4 @@
+import { t, errorText } from "../i18n/cli.mjs";
 import { readFile, mkdir, rm, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import path from "node:path";
@@ -20,9 +21,9 @@ try {
   await writePackageFiles(path.join(destination, "course"), project);
   await writeFile(path.join(destination, "package-files.json"), JSON.stringify(project, null, 2), { flag: "wx" });
   await writeFile(path.join(destination, "generation-request.txt"), prompt, { flag: "wx" });
-  console.log(`Prepared ${destination}. Review the generation request before giving it to an approved AI assistant. It contains your transcript and goals.`);
+  console.log(t("Prepared {destination}. Review the generation request before giving it to an approved AI assistant. It contains your transcript and goals.", { destination }));
 } catch (error) {
   if (created) await rm(destination, { recursive: true, force: true });
-  console.error(error.message);
+  console.error(errorText(error.message));
   process.exitCode = 1;
 }

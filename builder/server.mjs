@@ -1,3 +1,4 @@
+import { t, errorText } from "../i18n/cli.mjs";
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
@@ -16,7 +17,8 @@ const pages = new Map([
   ["/learn", ["learn.html", "text/html; charset=utf-8"]],
   ["/learn.js", ["learn.js", "text/javascript; charset=utf-8"]],
   ["/builder.js", ["builder.js", "text/javascript; charset=utf-8"]],
-  ["/builder.css", ["builder.css", "text/css; charset=utf-8"]]
+  ["/builder.css", ["builder.css", "text/css; charset=utf-8"]],
+  ...["builder-ui", "core", "messages", "diagnostics"].map(name => [`/i18n/${name}.mjs`, [`../i18n/${name}.mjs`, "text/javascript; charset=utf-8"]])
 ]);
 const uiPolicy = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
@@ -122,18 +124,18 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const [, , directory = "courses", ...extra] = process.argv;
   const port = Number(process.env.CARRY_BUILDER_PORT ?? 4176);
   if (extra.length || !Number.isInteger(port) || port < 0 || port > 65535) {
-    console.error("Usage: npm run builder -- [output-directory]");
+    console.error(t("Usage: npm run builder -- [output-directory]"));
     process.exitCode = 2;
   } else {
     const output = path.resolve(directory);
     const server = createBuilder(output);
     server.on("error", error => {
-      console.error(`Could not start Course Builder: ${error.message}`);
+      console.error(t("Could not start Course Builder: {detail}", { detail: errorText(error.message) }));
       process.exitCode = 1;
     });
     server.listen(port, HOST, () => {
-      console.log(`Course Builder: http://${HOST}:${server.address().port}/`);
-      console.log(`Course exports: ${output}`);
+      console.log(t("Course Builder: {url}", { url: `http://${HOST}:${server.address().port}/` }));
+      console.log(t("Course exports: {output}", { output }));
     });
   }
 }

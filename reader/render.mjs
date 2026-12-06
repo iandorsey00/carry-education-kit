@@ -6,6 +6,7 @@ import { packageFile, validatePackage } from "../toolkit/package.mjs";
 import { parsePracticeRecord } from "./progress.mjs";
 import { guidedAddition } from "./guided-addition.mjs";
 import { createEditablePackage } from "./editable-package.mjs";
+import { readerUi, readerLanguageScript } from "../i18n/reader-ui.mjs";
 
 const MAX_EMBEDDED_BYTES = 32 * 1024 * 1024;
 const MAX_MARKDOWN_BYTES = 1024 * 1024;
@@ -20,7 +21,7 @@ const md = new MarkdownIt({ html: false });
 // Keep Markdown tables semantic, but contain the horizontal overflow of wider
 // tables so narrow screens can scroll the table without moving the whole card.
 md.renderer.rules.table_open = (tokens, index, options, env, renderer) =>
-  `<div class="markdown-table" role="region" aria-label="Table" tabindex="0">${renderer.renderToken(tokens, index, options)}`;
+  `<div class="markdown-table" role="region"${env.localization.attr("aria-label", "Table")} tabindex="0">${renderer.renderToken(tokens, index, options)}`;
 md.renderer.rules.table_close = (tokens, index, options, env, renderer) =>
   `${renderer.renderToken(tokens, index, options)}</div>\n`;
 const [interaction, style] = await Promise.all(
@@ -42,7 +43,8 @@ function safeReference(source, target) {
   }
 }
 
-function createRenderer(root, cardsByDocument) {
+function createRenderer(root, cardsByDocument, localization) {
+  const { ui, attr } = localization;
   const embedded = new Map();
   const renderedPaths = new Set();
   let embeddedBytes = 0;
@@ -115,7 +117,7 @@ function createRenderer(root, cardsByDocument) {
         }
       }
     }
-    const content = md.renderer.render(tokens, md.options, {});
+    const content = md.renderer.render(tokens, md.options, { localization });
     if (!context) return content;
     const target = cardsByDocument.get(src);
     const anchor = target === context.anchor ? ` id="${target}" tabindex="-1"` : "";
@@ -130,27 +132,28 @@ function createRenderer(root, cardsByDocument) {
       return `<p><a class="media-link" href="${url}" download="${escape(path.basename(block.src))}">${description} (PDF)</a></p>`;
     }
     const captions = block.captions
-      ? `<track kind="captions" srclang="${escape(language)}" src="${await embed(block.captions)}" label="Captions">`
+      ? `<track kind="captions" srclang="${escape(language)}" src="${await embed(block.captions)}"${attr("label", "Captions")}>`
       : "";
     return `<figure>
   <figcaption>${description}</figcaption>
   <${block.kind} src="${url}" controls preload="metadata" aria-label="${description}">${captions}</${block.kind}>
-  <details><summary>Transcript</summary>${await markdown(block.transcript)}</details>
+  <details><summary>${ui("Transcript")}</summary>${await markdown(block.transcript)}</details>
 </figure>`;
   }
 
   return { markdown, media, renderedPaths };
 }
 
-function questionPart(part, id, inline, shuffle) {
+function questionPart(part, id, inline, shuffle, localization) {
+  const { ui } = localization;
   const feedback = escape(part.feedback ?? "");
-  const hint = part.hint ? `<details><summary>Hint</summary><p>${escape(part.hint)}</p></details>` : "";
+  const hint = part.hint ? `<details><summary>${ui("Hint")}</summary><p>${escape(part.hint)}</p></details>` : "";
   const result = `<p class="result" role="status" id="${id}-result"></p>`;
   if (part.kind === "self-assessment") {
     return {
       control: `<label class="answer-label" for="${id}">${escape(part.label)}</label><textarea id="${id}" rows="4" aria-describedby="${id}-result"></textarea>`,
       attributes: `data-input="${id}" data-self-assessment="true"`,
-      notes: `${hint}${result}<div class="reference-answer" hidden><h4>Reference answer</h4><p>${escape(part.referenceAnswer)}</p><ul>${part.criteria.map(criterion => `<li>${escape(criterion)}</li>`).join("")}</ul><p>Compare your explanation with these criteria.</p><button type="button" data-assess="review">I need more practice</button> <button type="button" data-assess="self-reported">I explained the key points</button></div>`,
+      notes: `${hint}${result}<div class="reference-answer" hidden><h4>${ui("Reference answer")}</h4><p>${escape(part.referenceAnswer)}</p><ul>${part.criteria.map(criterion => `<li>${escape(criterion)}</li>`).join("")}</ul><p>${ui("Compare your explanation with these criteria.")}</p><button type="button" data-assess="review">${ui("I need more practice")}</button> <button type="button" data-assess="self-reported">${ui("I explained the key points")}</button></div>`,
       feedback
     };
   }
@@ -181,7 +184,8 @@ function questionPart(part, id, inline, shuffle) {
 // References describe a source segment, not a claim invented by the reader.
 // Number them in first-use order within each card and collect distinct excerpts
 // from the same segment in a single entry, including all citation backlinks.
-function cardReferences(cardId, sources, transcripts) {
+function cardReferences(cardId, sources, transcripts, localization) {
+  const { ui, attr } = localization;
   const entries = new Map();
   function cite(refs, label) {
     const cited = new Set();
@@ -200,7 +204,7 @@ function cardReferences(cardId, sources, transcripts) {
       cited.add(key);
       const id = `citation-${cardId}-${entry.number}-${entry.backlinks.length + 1}`;
       entry.backlinks.push({ id, label });
-      links.push(`<a id="${id}" href="#${entry.id}" aria-label="Reference ${entry.number}">[${entry.number}]</a>`);
+      links.push(`<a id="${id}" href="#${entry.id}"${attr("aria-label", "Reference {n}", { n: entry.number })}>[${entry.number}]</a>`);
     }
     return links.length ? ` <sup class="citations">${links.join("")}</sup>` : "";
   }
@@ -213,24 +217,25 @@ function cardReferences(cardId, sources, transcripts) {
       if (source.url) {
         const url = new URL(source.url);
         if (segment.start != null) url.hash = `t=${segment.start}${segment.end == null ? "" : `,${segment.end}`}`;
-        recording = `<a class="reference-source" href="${escape(url.href)}" target="_blank" rel="noopener noreferrer">Open external source${segment.start == null ? "" : " at timestamp"} (requires access)</a>`;
+        recording = `<a class="reference-source" href="${escape(url.href)}" target="_blank" rel="noopener noreferrer">${ui(segment.start == null ? "Open external source (requires access)" : "Open external source at timestamp (requires access)")}</a>`;
       }
       return `<li id="${id}" tabindex="-1">
-  <p class="reference-citation"><cite>${escape(source.title)}</cite>. <span>Source revision ${source.revision} · ${escape(segment.id)}${time}</span></p>
+  <p class="reference-citation"><cite>${escape(source.title)}</cite>. ${ui("Source revision {revision} · {segment}{time}", { revision: source.revision, segment: segment.id, time })}</p>
   ${[...quotes].map(quote => `<blockquote>${escape(quote)}</blockquote>`).join("")}
   ${recording}
-  <div class="reference-backlinks">${backlinks.map(({ id, label }) => `<a href="#${id}" aria-label="Return to ${label.toLowerCase()}, reference ${number}">Back to ${label.toLowerCase()}</a>`).join("")}</div>
+  <div class="reference-backlinks">${backlinks.map(({ id, label }) => `<a href="#${id}"${attr("aria-label", "Return to {label}, reference {n}", { label, n: number })}>${ui("Back to {label}", { label })}</a>`).join("")}</div>
 </li>`;
     }).join("\n");
-    return `<details class="references"><summary>References <span class="reference-count">(${entries.size})</span></summary><ol>${list}</ol></details>`;
+    return `<details class="references"><summary>${ui("References")} <span class="reference-count">(${entries.size})</span></summary><ol>${list}</ol></details>`;
   }
   return { cite, drawer };
 }
 
-function question(item, id, shuffle, bankId, citations) {
+function question(item, id, shuffle, bankId, citations, localization) {
+  const { ui } = localization;
   const parts = item.parts.map((part, index) => {
     const inline = part.kind === "exact-text" && item.prompt.includes(`{{${part.id}}}`);
-    return { inline, part, ...questionPart(part, `${id}-${index}`, inline, shuffle) };
+    return { inline, part, ...questionPart(part, `${id}-${index}`, inline, shuffle, localization) };
   });
   const controls = new Map(parts.map(part => [
     part.part.id,
@@ -244,8 +249,8 @@ function question(item, id, shuffle, bankId, citations) {
   <p class="prompt" id="${id}-prompt"><span class="prompt-text">${prompt}</span>${citations}</p>
   ${parts.map(part => `<div class="part" ${part.attributes} data-feedback="${part.feedback}">${part.inline ? "" : part.control}${part.notes}</div>`).join("")}
   <div class="question-actions">
-    <button type="submit">Check</button>
-    ${item.explanationCard ? `<a class="explanation" href="#${cardAnchor(item.explanationCard)}">Review explanation</a>` : ""}
+    <button type="submit">${ui("Check")}</button>
+    ${item.explanationCard ? `<a class="explanation" href="#${cardAnchor(item.explanationCard)}">${ui("Review explanation")}</a>` : ""}
   </div>
 </form>`;
 }
@@ -254,6 +259,8 @@ export async function renderCourse(directory, { authorReview = false } = {}) {
   const root = await realpath(directory);
   const { valid, issues, course, banks, sources, transcripts } = await validatePackage(root);
   if (!valid) throw new Error(issues.join("\n"));
+  const localization = readerUi(course.language);
+  const { ui, attr, text, marker, locale } = localization;
   const objectiveById = new Map((course.objectives ?? []).map(objective => [objective.id, objective]));
   const cards = course.lessons.flatMap(lesson => lesson.cards.map(card => ({ lesson, card })));
   const documents = new Map();
@@ -263,15 +270,15 @@ export async function renderCourse(directory, { authorReview = false } = {}) {
       if (source && !documents.has(source)) documents.set(source, `reading-${index}-${blockIndex}`);
     }
   }
-  const renderer = createRenderer(root, documents);
+  const renderer = createRenderer(root, documents, localization);
   const sections = [];
   for (const [index, { card, lesson }] of cards.entries()) {
-    const references = cardReferences(card.id, sources, transcripts);
+    const references = cardReferences(card.id, sources, transcripts, localization);
     const objectives = (card.objectives ?? []).map(id => objectiveById.get(id));
     const objectiveLabel = objectives.length === 1 ? "Learning objective" : "Learning objectives";
-    const objectivePanel = objectives.length ? `<aside class="learning-objective" aria-label="${objectiveLabel}">
-  <p class="objective-label">${objectiveLabel}</p>
-  ${objectives.map((objective, i) => `<p>${escape(objective.description)}${objective.priority === "reference" ? " (Reference — look up when needed)" : ""}${references.cite(objective.evidence, objectives.length === 1 ? "Objective" : `Objective ${i + 1}`)}</p>`).join("\n")}
+    const objectivePanel = objectives.length ? `<aside class="learning-objective"${attr("aria-label", objectiveLabel)}>
+  <p class="objective-label">${ui(objectiveLabel)}</p>
+  ${objectives.map((objective, i) => `<p>${escape(objective.description)}${objective.priority === "reference" ? ` (${ui("Reference — look up when needed")})` : ""}${references.cite(objective.evidence, objectives.length === 1 ? ["objective"] : ["objective {n}", { n: i + 1 }])}</p>`).join("\n")}
 </aside>` : "";
     const blocks = [];
     let questionNumber = 0;
@@ -285,7 +292,7 @@ export async function renderCourse(directory, { authorReview = false } = {}) {
           blocks.push(await renderer.media(block, course.language));
           break;
         case "widget": {
-          const activity = await guidedAddition(root, block, `activity-${index}-${blockIndex}`);
+          const activity = await guidedAddition(root, block, `activity-${index}-${blockIndex}`, localization);
           const fallback = `<section class="fallback">${await renderer.markdown(block.fallback, context)}</section>`;
           // Keep the reading target available to direct links even when the widget runs.
           blocks.push(activity + fallback);
@@ -295,37 +302,37 @@ export async function renderCourse(directory, { authorReview = false } = {}) {
           blocks.push(block.items.map((id, itemIndex) => {
             const item = banks.get(block.bank).get(id);
             return question(item, `q-${index}-${blockIndex}-${itemIndex}`, block.shuffleOptions, block.bank,
-              references.cite(item.evidence, `Question ${++questionNumber}`));
+              references.cite(item.evidence, ["question {n}", { n: ++questionNumber }]), localization);
           }).join("\n"));
           break;
       }
     }
-    const previous = index > 0 ? `<a href="#${cardAnchor(cards[index - 1].card.id)}">Previous</a>` : "";
+    const previous = index > 0 ? `<a href="#${cardAnchor(cards[index - 1].card.id)}">${ui("Previous")}</a>` : "";
     const next = index < cards.length - 1
-      ? `<a class="primary" href="#${cardAnchor(cards[index + 1].card.id)}">Next</a>`
-      : '<a class="primary" href="#course-complete">Finish course</a>';
-    const cardCitations = references.cite(card.evidence, "Card sources");
+      ? `<a class="primary" href="#${cardAnchor(cards[index + 1].card.id)}">${ui("Next")}</a>`
+      : `<a class="primary" href="#course-complete">${ui("Finish course")}</a>`;
+    const cardCitations = references.cite(card.evidence, ["card sources"]);
     sections.push(`<article class="card" id="${cardAnchor(card.id)}">
   <header class="card-header">
-    <p class="eyebrow">${escape(lesson.title)} <span aria-hidden="true"> / </span> <span>${index + 1} of ${cards.length}</span></p>
+    <p class="eyebrow">${escape(lesson.title)} <span aria-hidden="true"> / </span> ${ui("{index} of {total}", { index: index + 1, total: cards.length })}</p>
     <h2 tabindex="-1">${escape(card.title)}</h2>
   </header>
   <div class="content">${objectivePanel}${blocks.join("\n")}
-  ${cardCitations ? `<p class="card-sources">Card sources${cardCitations}</p>` : ""}
+  ${cardCitations ? `<p class="card-sources">${ui("Card sources")}${cardCitations}</p>` : ""}
   ${references.drawer()}</div>
-  ${previous || next ? `<nav class="card-nav" aria-label="Course navigation">${previous}${next}</nav>` : ""}
+  ${previous || next ? `<nav class="card-nav"${attr("aria-label", "Course navigation")}>${previous}${next}</nav>` : ""}
 </article>`);
   }
-  const toc = `<details class="contents" id="course-contents" tabindex="-1"><summary>Contents</summary>
-  <nav aria-label="Contents"><ol>${cards.map(({ card }) =>
+  const toc = `<details class="contents" id="course-contents" tabindex="-1"><summary>${ui("Contents")}</summary>
+  <nav${attr("aria-label", "Contents")}><ol>${cards.map(({ card }) =>
     `<li><a href="#${cardAnchor(card.id)}">${escape(card.title)}</a></li>`
-  ).join("")}<li><a href="#course-complete">Course complete</a></li></ol></nav>
+  ).join("")}<li><a href="#course-complete">${ui("Course complete")}</a></li></ol></nav>
 </details>`;
   const signature = createHash("sha256").update(JSON.stringify(course)).update(sections.join("\n")).digest("hex");
   const questionCount = new Set(cards.flatMap(({ card }) => card.blocks.flatMap(block =>
     block.type === "questions" ? block.items.map(id => `${block.bank}/${id}`) : []))).size;
   const practice = questionCount > 0;
-  const review = practice && !authorReview ? `<details class="review" id="practice-review" tabindex="-1"><summary>Practice and review</summary><p>Results describe this practice session. Open answers use your self-assessment. Revisit difficult questions now or on another day.</p><ul id="review-list"></ul><button type="button" id="save-progress">Save practice record</button> <label>Open practice record <input type="file" id="open-progress" accept=".json"></label> <button type="button" id="clear-progress">Clear practice record</button><p id="progress-status" role="status">Save a record to continue on another device. Typed answers stay in this page session.</p></details>` : "";
+  const review = practice && !authorReview ? `<details class="review" id="practice-review" tabindex="-1"><summary>${ui("Practice and review")}</summary><p>${ui("Results describe this practice session. Open answers use your self-assessment. Revisit difficult questions now or on another day.")}</p><ul id="review-list"></ul><button type="button" id="save-progress">${ui("Save practice record")}</button> <label>${ui("Open practice record")} <span class="file-picker"><span class="file-picker-button" aria-hidden="true">${ui("Choose file")}</span><input type="file" class="native-file" id="open-progress" accept=".json"></span></label> <button type="button" id="clear-progress">${ui("Clear practice record")}</button><p id="progress-status" role="status">${ui("Save a record to continue on another device. Typed answers stay in this page session.")}</p></details>` : "";
   const takeaways = course.completion?.takeaways;
   const objectives = (course.objectives ?? []).filter(objective => objective.priority !== "reference").map(objective => objective.description);
   const recap = takeaways ?? objectives;
@@ -334,51 +341,51 @@ export async function renderCourse(directory, { authorReview = false } = {}) {
     ? await createEditablePackage(root, course, banks, transcripts, renderer.renderedPaths) : null;
   const completion = `<article class="card completion-card" id="course-complete">
   <header class="card-header completion-header">
-    <p class="eyebrow">Course wrap-up</p>
+    <p class="eyebrow">${ui("Course wrap-up")}</p>
     <div class="completion-mark" aria-hidden="true">✓</div>
-    <h2 tabindex="-1">Course complete</h2>
-    <p>You've reached the end of <strong>${escape(course.title)}</strong>. Well done taking time to learn.</p>
-    <p class="completion-note">You can revisit the material at any time.</p>
+    <h2 tabindex="-1">${ui("Course complete")}</h2>
+    <p>${ui("You've reached the end of ")}<strong>${escape(course.title)}</strong>${ui(". Well done taking time to learn.")}</p>
+    <p class="completion-note">${ui("You can revisit the material at any time.")}</p>
   </header>
   <div class="content">
-    ${recap.length ? `<section class="completion-section"><h3>${takeaways ? "Key takeaways" : "Learning objectives to revisit"}</h3><ul class="takeaway-list">${recap.map(text => `<li>${escape(text)}</li>`).join("")}</ul></section>` : ""}
-    ${practice ? `<section class="completion-section"><h3>Practice summary</h3>${authorReview
-      ? '<p>Practice results are disabled in Author Review. The learner version displays recorded outcomes here.</p>'
-      : `<p id="completion-practice-status" role="status">0 of ${questionCount} questions have recorded results.</p><ul id="completion-results" class="completion-results"></ul><p class="completion-note">These are practice outcomes, not a final grade. Questions you did not attempt can be revisited later.</p>`}</section>` : ""}
+    ${recap.length ? `<section class="completion-section"><h3>${ui(takeaways ? "Key takeaways" : "Learning objectives to revisit")}</h3><ul class="takeaway-list">${recap.map(text => `<li>${escape(text)}</li>`).join("")}</ul></section>` : ""}
+    ${practice ? `<section class="completion-section"><h3>${ui("Practice summary")}</h3>${authorReview
+      ? `<p>${ui("Practice results are disabled in Author Review. The learner version displays recorded outcomes here.")}</p>`
+      : `<p id="completion-practice-status" role="status">${ui("0 of {total} questions have recorded results.", { total: questionCount })}</p><ul id="completion-results" class="completion-results"></ul><p class="completion-note">${ui("These are practice outcomes, not a final grade. Questions you did not attempt can be revisited later.")}</p>`}</section>` : ""}
     ${editablePackage ? `<section class="completion-section">
-      <h3>Make it your own</h3>
-      <p>The author allows you to download an editable copy of the course. Adapt the readings and questions to your needs.</p>
-      <button type="button" id="download-editable-course">Download editable course (JSON)</button>
-      <p class="completion-note">In Course Builder, choose Learn from a source / Open a package, then Import package JSON. The copy contains course content, answer keys, referenced files and selected source excerpts, not the registered full transcript or unreferenced files. Follow the course rights notice.</p>
+      <h3>${ui("Make it your own")}</h3>
+      <p>${ui("The author allows you to download an editable copy of the course. Adapt the readings and questions to your needs.")}</p>
+      <button type="button" id="download-editable-course">${ui("Download editable course (JSON)")}</button>
+      <p class="completion-note">${ui("In Course Builder, choose Learn from a source / Open a package, then Import package JSON. The copy contains course content, answer keys, referenced files and selected source excerpts, not the registered full transcript or unreferenced files. Follow the course rights notice.")}</p>
     </section>` : ""}
     <section class="completion-section">
-      <h3>What's next?</h3>
-      <p>Refresh the key concepts or revisit any part of the course whenever you need it.</p>
+      <h3>${ui("What's next?")}</h3>
+      <p>${ui("Refresh the key concepts or revisit any part of the course whenever you need it.")}</p>
       <div class="completion-actions">
-        <a class="completion-link" href="#${cardAnchor(cards[0].card.id)}">Review key concepts</a>
+        <a class="completion-link" href="#${cardAnchor(cards[0].card.id)}">${ui("Review key concepts")}</a>
         ${practice ? authorReview
-          ? `<a class="completion-link" href="#${cardAnchor(firstPractice.card.id)}">Inspect practice questions</a>`
-          : '<a class="completion-link" href="#practice-review">Revisit practice questions</a><button type="button" id="completion-save-progress">Save practice record</button>' : ""}
-        <a class="completion-link" href="#course-contents">Return to contents</a>
+          ? `<a class="completion-link" href="#${cardAnchor(firstPractice.card.id)}">${ui("Inspect practice questions")}</a>`
+          : `<a class="completion-link" href="#practice-review">${ui("Revisit practice questions")}</a><button type="button" id="completion-save-progress">${ui("Save practice record")}</button>` : ""}
+        <a class="completion-link" href="#course-contents">${ui("Return to contents")}</a>
       </div>
     </section>
   </div>
-  <nav class="card-nav" aria-label="Course navigation"><a href="#${cardAnchor(cards.at(-1).card.id)}">Previous</a></nav>
+  <nav class="card-nav"${attr("aria-label", "Course navigation")}><a href="#${cardAnchor(cards.at(-1).card.id)}">${ui("Previous")}</a></nav>
 </article>`;
   const authorPanel = authorReview ? `<section class="author-review" id="author-review" tabindex="-1" aria-labelledby="author-review-title">
-  <div class="author-review-heading"><h2 id="author-review-title">Author Review</h2><span>QA only</span></div>
-  <p>Inspect cards, answers and interactions. This copy is for testing, not for learners. Practice records are disabled.</p>
-  <label for="review-card">Jump to card</label>
-  <select id="review-card">${cards.map(({ card }, index) => `<option value="${cardAnchor(card.id)}">${index + 1}. ${escape(card.title)}</option>`).join("")}<option value="course-complete">Course complete</option></select>
+  <div class="author-review-heading"><h2 id="author-review-title">${ui("Author Review")}</h2>${ui("QA only")}</div>
+  <p>${ui("Inspect cards, answers and interactions. This copy is for testing, not for learners. Practice records are disabled.")}</p>
+  <label for="review-card">${ui("Jump to card")}</label>
+  <select id="review-card">${cards.map(({ card }, index) => `<option value="${cardAnchor(card.id)}">${index + 1}. ${escape(card.title)}</option>`).join("")}<option value="course-complete"${marker("Course complete")}>${text("Course complete")}</option></select>
   <div class="author-actions">
-    <button type="button" class="secondary" id="review-view" aria-pressed="false">View all cards</button>
-    <button type="button" class="secondary" id="review-answers" aria-pressed="false">Reveal answer keys</button>
-    <button type="button" id="review-run">Run all checks</button>
+    <button type="button" class="secondary" id="review-view" aria-pressed="false">${ui("View all cards")}</button>
+    <button type="button" class="secondary" id="review-answers" aria-pressed="false">${ui("Reveal answer keys")}</button>
+    <button type="button" id="review-run">${ui("Run all checks")}</button>
   </div>
-  <p id="qa-status" role="status">Ready. Automated checks cover card navigation, internal links and question scoring. They reset demo responses; review content and visual quality yourself.</p>
-  <details id="qa-report" hidden><summary>Check results</summary><ul id="qa-results"></ul></details>
+  <p id="qa-status" role="status">${ui("Ready. Automated checks cover card navigation, internal links and question scoring. They reset demo responses; review content and visual quality yourself.")}</p>
+  <details id="qa-report" hidden><summary>${ui("Check results")}</summary><ul id="qa-results"></ul></details>
 </section>` : "";
-  const script = authorReview ? learnerScript + "\n" + await readFile(new URL("author-review.js", import.meta.url), "utf8") : learnerScript;
+  const script = readerLanguageScript(locale) + (authorReview ? learnerScript + "\n" + await readFile(new URL("author-review.js", import.meta.url), "utf8") : learnerScript);
   const css = authorReview ? style + "\n" + await readFile(new URL("author-review.css", import.meta.url), "utf8") : style;
   const hash = createHash("sha256").update(script, "utf8").digest("base64");
   return `<!doctype html>
@@ -386,10 +393,10 @@ export async function renderCourse(directory, { authorReview = false } = {}) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${hash}'; style-src 'unsafe-inline'; img-src data:; media-src data:; base-uri 'none'; form-action 'none'">
-<title>${escape(course.title)}${authorReview ? " · Author Review" : ""}</title>
+<title${authorReview ? ` data-author-title="${escape(course.title)}"` : ""}>${escape(course.title)}${authorReview ? ` · ${text("Author Review")}` : ""}</title>
 <style>${css}</style>
 <body data-course="${course.id}" data-revision="${course.revision}" data-signature="${signature}"${authorReview ? ' data-mode="author-review" data-review-view="single"' : ""}>
-<header class="course-header wrap"><h1>${escape(course.title)}</h1>${authorPanel}${toc}${review}</header>
+<header class="course-header wrap"><div class="course-heading"><h1>${escape(course.title)}</h1><label class="locale-picker">${ui("Interface language")} <select id="interface-language"><option value="en" lang="en"${locale === "en" ? " selected" : ""}>English</option><option value="zh-CN" lang="zh-CN"${locale === "zh-CN" ? " selected" : ""}>简体中文</option></select></label></div>${authorPanel}${toc}${review}</header>
 <main class="wrap">${sections.join("\n")}${completion}</main>
 ${editablePackage ? `<script type="application/json" id="editable-course-package">${editablePackage.replace(/</g, "\\u003c")}</script>` : ""}
 <script>${script}</script>

@@ -37,6 +37,32 @@ The [Education Specification](spec.md) describes portable profiles 0.1 and 0.2. 
 
 All screenshots use fictional demo material.
 
+## English and Simplified Chinese
+
+Both builders and the standalone reader have an **Interface language** selector (English / 简体中文). The builders initially follow the browser language and remember a manual choice on this computer. The course language remains a separate field: choose `zh-CN` for a Simplified Chinese course. Chinese transcript preparation generates localized starter content and a Chinese AI generation request while preserving the original source text.
+
+Offline HTML defaults to the course's language. Learners and authors can switch the interface language at any time without translating authored readings, questions, answers or evidence, losing responses, or changing the practice-record identity. Simplified Chinese controls cover navigation, citations, validation, practice feedback, guided addition, completion, and Author Review. Standard format keys, paths and technical identifiers remain unchanged; browser/OS file dialogs and detailed messages from underlying parsers follow their own language settings. Other unsupported locale tags use English.
+
+Try the [fictional Simplified Chinese library course](examples/library-zh-CN/course.json):
+
+```sh
+npm run validate -- examples/library-zh-CN
+npm run read -- examples/library-zh-CN library-zh-CN.html
+```
+
+<details>
+<summary>Simplified Chinese screenshots</summary>
+
+![Simplified Chinese Course Builder with a fictional library room question](docs/portfolio/screenshots/06-chinese-course-builder.png)
+
+![Simplified Chinese standalone reader with learning objectives, table and source references](docs/portfolio/screenshots/07-chinese-course-reader.png)
+
+</details>
+
+For CLI messages, set `CARRY_UI_LANGUAGE=zh-CN` (otherwise the system locale is used). The schema and filenames retain their portable format. [Translation maintenance](i18n/README.md).
+
+Existing exported HTML continues to work independently. Practice records are tied to their matching course export; retain the original HTML when carrying records across toolkit upgrades.
+
 ## Learn from existing material
 
 Start the builder, then choose **Learn from a source / Open a package** at <http://127.0.0.1:4176/learn>. Import a transcript, describe what you need to understand, and prepare an editable starter plus an AI generation request. Give that request to an approved assistant, import its package JSON, review the files and export offline HTML. The kit performs local preparation and validation. Authors choose whether to send the downloaded request to an external assistant.
@@ -106,4 +132,4 @@ Open `astronomy.html` directly in a browser. Replace `examples/astronomy` with a
 | [Recall](examples/recall/course.json) | Typed answers with hints in a reusable YAML question bank. |
 | [Guided addition](examples/guided-math/course.json) | An interactive digit grid and a written fallback for other readers. |
 
-For a worked example you can reproduce file by file, see the [authoring walkthrough](spec.md#build-a-course-from-a-markdown-guide). The JSON Schemas for [profile 0.1](schema/profile-0.1.schema.json) and [profile 0.2](schema/profile-0.2.schema.json) are the field references. Course content can be in either language. The builder and reference reader controls currently use English.
+For a worked example you can reproduce file by file, see the [authoring walkthrough](spec.md#build-a-course-from-a-markdown-guide). The JSON Schemas for [profile 0.1](schema/profile-0.1.schema.json) and [profile 0.2](schema/profile-0.2.schema.json) are the field references. Course content can be in either language. The builder and reference reader controls support English and Simplified Chinese.

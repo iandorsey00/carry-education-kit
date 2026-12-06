@@ -2,6 +2,8 @@
 
 Start the kit with `npm run builder`, then choose **Learn from a source / Open a package** or open <http://127.0.0.1:4176/learn>.
 
+The interface language selector is independent of the course language. For a Chinese course, set `zh-CN`: both the starter and generation request will be in Simplified Chinese, while original source quotations remain verbatim.
+
 1. Import a UTF-8 text, Markdown, WebVTT or SRT transcript, or paste its text. Describe what you need to understand or do, give it a title and set the learning language, such as `en` or `zh-CN`.
 2. Choose **Prepare editable package**. This creates a valid authoring starter. It contains your goals and normalized transcript. The starter needs authored teaching content before learner distribution.
 3. Choose **Save AI generation request**. The downloaded request contains the full transcript, goals, starter and schema. Review it, then give it to an AI assistant approved for that material. This step deliberately puts external transmission under your control. The kit itself makes no AI service requests.

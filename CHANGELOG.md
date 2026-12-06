@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+- Add English / Simplified Chinese interface selection in both builders, saved preferences and browser-language defaults.
+- Localize standalone learner and Author Review controls, practice feedback, validation, completion, guided addition and CLI messages; course language selects the initial reader locale.
+- Generate Chinese starter materials and AI requests without translating original evidence, and localize selected-excerpt titles in editable learner copies.
+- Add a fictional Chinese library example, bilingual browser round-trip checks, and Chinese screenshots.
+
 ## 0.4.0
 
 - Replace repeated source blocks with numbered citations and collapsible per-card references.

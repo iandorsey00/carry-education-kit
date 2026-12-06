@@ -1,0 +1,107 @@
+{
+  "format": "education-bank/0.2",
+  "id": "library-questions",
+  "items": [
+    {
+      "id": "reservation-info",
+      "revision": 1,
+      "objectives": [
+        "reservation"
+      ],
+      "prompt": "预约研讨室需要提供哪些信息？",
+      "explanationCard": "reading",
+      "evidence": [
+        {
+          "source": "meeting",
+          "segment": "segment-1",
+          "quote": "预约研讨室时，请填写预约人姓名、使用时间和人数。"
+        }
+      ],
+      "parts": [
+        {
+          "id": "answer",
+          "kind": "single-choice",
+          "label": "请选择一个答案",
+          "options": [
+            {
+              "id": "a",
+              "label": "姓名、使用时间和人数"
+            },
+            {
+              "id": "b",
+              "label": "只提供姓名"
+            },
+            {
+              "id": "c",
+              "label": "只提供人数"
+            }
+          ],
+          "correct": [
+            "a"
+          ],
+          "hint": "想一想预约时需要确认哪些信息。",
+          "feedback": "完整信息便于安排使用时间和空间。"
+        }
+      ]
+    },
+    {
+      "id": "name",
+      "revision": 1,
+      "objectives": [
+        "reservation"
+      ],
+      "prompt": "除了时间和人数，还需要提供预约人的什么信息？",
+      "explanationCard": "reading",
+      "evidence": [
+        {
+          "source": "meeting",
+          "segment": "segment-1",
+          "quote": "预约研讨室时，请填写预约人姓名、使用时间和人数。"
+        }
+      ],
+      "parts": [
+        {
+          "id": "answer",
+          "kind": "exact-text",
+          "label": "请输入答案",
+          "accepted": [
+            "姓名",
+            "名字"
+          ],
+          "normalization": "trim",
+          "feedback": "填写预约人姓名便于联络。"
+        }
+      ]
+    },
+    {
+      "id": "cleanup-steps",
+      "revision": 1,
+      "objectives": [
+        "cleanup"
+      ],
+      "prompt": "请简单说明离开研讨室前应完成的两项整理工作。",
+      "explanationCard": "reading",
+      "evidence": [
+        {
+          "source": "meeting",
+          "segment": "segment-2",
+          "quote": "离开前请整理桌椅，并将白板擦干净。"
+        }
+      ],
+      "parts": [
+        {
+          "id": "answer",
+          "kind": "self-assessment",
+          "label": "您的说明",
+          "referenceAnswer": "将桌椅整理好，并擦干净白板。",
+          "criteria": [
+            "提到整理桌椅。",
+            "提到擦干净白板。"
+          ],
+          "hint": "想一想家具和白板。",
+          "feedback": "良好的整理习惯便于其他人使用。"
+        }
+      ]
+    }
+  ]
+}

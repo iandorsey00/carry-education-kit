@@ -3,6 +3,10 @@ import { readFile } from "node:fs/promises";
 import { runInNewContext } from "node:vm";
 import { test } from "node:test";
 import { parsePracticeRecord } from "./progress.mjs";
+import { translator } from "../i18n/core.mjs";
+const t = translator("en");
+const uiText = (node, compute) => { if (node) node.textContent = compute(); };
+const errorText = message => message;
 
 const script = await readFile(new URL("interaction.js", import.meta.url), "utf8");
 
@@ -44,7 +48,7 @@ function session(kind = "self-assessment", authorReview = false) {
     getElementById(id) { return nodes[id]; },
     createElement() { return node(); }
   };
-  runInNewContext(script, { document, location: { hash: "" }, window: { addEventListener() {} }, parsePracticeRecord, URL, Blob, setTimeout });
+  runInNewContext(script, { document, location: { hash: "" }, window: { addEventListener() {} }, parsePracticeRecord, t, uiText, errorText, URL, Blob, setTimeout });
   const submit = () => form.handlers.submit({ preventDefault() {} });
   const assess = value => {
     const button = { dataset: { assess: value }, closest: () => part };
@@ -194,7 +198,7 @@ test("reference fragment navigation opens the drawer and returns focus to a cita
   };
   runInNewContext(script, { document, location, window: {
     addEventListener(type, handler) { handlers[type] = handler; }
-  }, parsePracticeRecord, URL, Blob, setTimeout });
+  }, parsePracticeRecord, t, uiText, errorText, URL, Blob, setTimeout });
   assert.equal(drawer.open, true);
   assert.equal(card.hidden, false);
   assert.equal(otherCard.hidden, true);

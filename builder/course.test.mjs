@@ -63,7 +63,7 @@ test("exports ordered source, attached media, and a question bank through the re
   const html = await renderCourse(folder);
   assert.match(html, /<html lang="zh-CN">/);
   assert.match(html, /<img src="data:image\/png;base64,/);
-  assert.match(html, /href="#card-reading-card">Review explanation/);
+  assert.match(html, /href="#card-reading-card"><span[^>]*>查看讲解<\/span>/);
 });
 
 test("rejects an unsafe source identifier before writing anything", async t => {

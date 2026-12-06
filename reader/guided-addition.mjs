@@ -3,7 +3,8 @@ import { packageFile } from "../toolkit/package.mjs";
 
 const supportedOperand = value => Number.isInteger(value) && value >= 0 && value <= 9999;
 
-export async function guidedAddition(root, block, id) {
+export async function guidedAddition(root, block, id, localization) {
+  const { ui, attr } = localization;
   if (block.widget !== "carry.cls" || block.version !== 1) return "";
 
   const { file } = await packageFile(root, block.config);
@@ -23,24 +24,24 @@ export async function guidedAddition(root, block, id) {
     ).join("");
     const slots = kind => Array.from({ length: width + 1 }, (_, column) =>
       `<td><input class="addition-digit" type="text" inputmode="numeric" maxlength="1"
-      data-slot="${kind}-${column}" aria-label="${kind}, place ${width - column + 1} from the right" disabled hidden></td>`
+      data-slot="${kind}-${column}"${attr("aria-label", "{kind}, place {n} from the right", { kind: [kind], n: width - column + 1 })} disabled hidden></td>`
     ).join("");
 
     return `<form class="addition" data-top="${top}" data-bottom="${bottom}" aria-labelledby="${id}-${index}" hidden>
-  <h3 id="${id}-${index}">Add ${top} and ${bottom}</h3>
-  <table aria-label="Column addition">
+  <h3 id="${id}-${index}">${ui("Add {top} and {bottom}", { top, bottom })}</h3>
+  <table${attr("aria-label", "Column addition")}>
     <tbody>
-      <tr><th scope="row">Carry</th>${slots("Carry")}</tr>
-      <tr><th scope="row">First number</th>${row(top)}</tr>
-      <tr><th scope="row">Second number <span aria-hidden="true">+</span></th>${row(bottom)}</tr>
-      <tr class="addition-sum"><th scope="row">Sum</th>${slots("Sum")}</tr>
+      <tr><th scope="row">${ui("Carry")}</th>${slots("Carry")}</tr>
+      <tr><th scope="row">${ui("First number")}</th>${row(top)}</tr>
+      <tr><th scope="row">${ui("Second number")} <span aria-hidden="true">+</span></th>${row(bottom)}</tr>
+      <tr class="addition-sum"><th scope="row">${ui("Sum")}</th>${slots("Sum")}</tr>
     </tbody>
   </table>
-  <p class="addition-status" role="status">Start with the ones column.</p>
+  <p class="addition-status" role="status">${ui("Start with the ones column.")}</p>
   <div class="question-actions">
-    <button type="submit">Check</button>
-    <button class="secondary" type="button" data-addition-hint>Hint</button>
-    <button class="secondary" type="reset" hidden>Try again</button>
+    <button type="submit">${ui("Check")}</button>
+    <button class="secondary" type="button" data-addition-hint>${ui("Hint")}</button>
+    <button class="secondary" type="reset" hidden>${ui("Try again")}</button>
   </div>
 </form>`;
   }).join("\n");

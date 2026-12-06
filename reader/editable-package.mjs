@@ -2,12 +2,15 @@ import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { packageFile } from "../toolkit/package.mjs";
 import { decodeFiles } from "../toolkit/files.mjs";
+import { supportedLocale } from "../i18n/core.mjs";
 
 // Build an editable learner copy, not a dump of the author's working folder.
 // Keep only rendered/explicitly referenced files, used questions, and visible
 // source quotations. Registered transcript files are never copied verbatim.
 export async function createEditablePackage(root, course, banks, transcripts, renderedPaths) {
   const copy = structuredClone(course);
+  const chinese = supportedLocale(course.language) === "zh-CN";
+  const suffix = chinese ? "（选定摘录）" : " (selected excerpts)";
   const paths = new Set(renderedPaths);
   const visibleObjectives = new Set();
   const usedItems = new Map();
@@ -132,7 +135,7 @@ export async function createEditablePackage(root, course, banks, transcripts, re
     const name = uniquePath(`editable-source-${source.id.slice(0, 80)}`);
     jsonFile(name, { format: "education-transcript/1", segments });
     selectedSources.push({ ...source, src: name,
-      title: source.title.endsWith(" (selected excerpts)") ? source.title : `${source.title} (selected excerpts)` });
+      title: /(?: \(selected excerpts\)|（选定摘录）)$/.test(source.title) ? source.title : source.title + suffix });
   }
   if (selectedSources.length) copy.sources = selectedSources;
   else delete copy.sources;

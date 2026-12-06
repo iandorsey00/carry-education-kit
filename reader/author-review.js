@@ -13,8 +13,13 @@
     if (className) element.className = className;
     return element;
   }
+  function makeUi(tag, compute, className) {
+    const node = make(tag, null, className);
+    uiText(node, typeof compute === "function" ? compute : () => t(compute));
+    return node;
+  }
   function button(label, action) {
-    const element = make("button", label, "secondary");
+    const element = makeUi("button", label, "secondary");
     element.type = "button";
     element.addEventListener("click", action);
     return element;
@@ -38,19 +43,19 @@
     const all = document.body.dataset.reviewView !== "all";
     document.body.dataset.reviewView = all ? "all" : "single";
     view.setAttribute("aria-pressed", String(all));
-    view.textContent = all ? "Single-card view" : "View all cards";
+    uiText(view, () => t(all ? "Single-card view" : "View all cards"));
     navigate(selector.value);
   });
   reveal.addEventListener("click", () => {
     const open = keys.some(key => !key.open);
     for (const key of keys) key.open = open;
     reveal.setAttribute("aria-pressed", String(open));
-    reveal.textContent = open ? "Hide answer keys" : "Reveal answer keys";
+    uiText(reveal, () => t(open ? "Hide answer keys" : "Reveal answer keys"));
   });
   if (!forms.length) reveal.disabled = true;
 
   for (const card of cards) {
-    const back = make("a", "Back to Author Review", "author-back");
+    const back = makeUi("a", "Back to Author Review", "author-back");
     back.href = "#author-review";
     card.querySelector(".card-header").append(back);
   }
@@ -76,7 +81,7 @@
     for (const part of partsOf(form)) {
       delete part.dataset.assessment;
       const result = part.querySelector(".result");
-      result.textContent = "";
+      uiText(result, () => "");
       delete result.dataset.state;
       const reference = part.querySelector(".reference-answer");
       if (reference) reference.hidden = true;
@@ -89,7 +94,7 @@
       if (variant === "blank") {
         expected.push("empty");
       } else if (isSelf(part)) {
-        document.getElementById(part.dataset.input).value = "Author review sample response.";
+        document.getElementById(part.dataset.input).value = t("Author review sample response.");
         expected.push("compare");
       } else if (part.dataset.accepted) {
         const accepted = JSON.parse(part.dataset.accepted);
@@ -133,14 +138,14 @@
 
   function answerKey(form) {
     const key = make("details", null, "qa-answer-key");
-    key.append(make("summary", "Answer key and feedback"));
+    key.append(makeUi("summary", "Answer key and feedback"));
     const parts = partsOf(form);
     for (const [index, part] of parts.entries()) {
       const section = make("div", null, "qa-key-part");
-      if (parts.length > 1) section.append(make("p", `Part ${index + 1}`, "qa-key-label"));
+      if (parts.length > 1) section.append(makeUi("p", () => t("Part {n}", { n: index + 1 }), "qa-key-label"));
       if (isSelf(part)) {
         const reference = part.querySelector(".reference-answer");
-        section.append(make("p", "Open answer — compare with the reference and criteria, not a deterministic score.", "qa-key-label"));
+        section.append(makeUi("p", "Open answer — compare with the reference and criteria, not a deterministic score.", "qa-key-label"));
         section.append(make("p", reference.querySelector("p").textContent));
         const list = make("ul");
         for (const criterion of reference.querySelectorAll("li")) list.append(make("li", criterion.textContent));
@@ -148,14 +153,14 @@
       } else {
         const values = part.dataset.accepted ? JSON.parse(part.dataset.accepted) : choices(form, part)
           .filter(input => correctValues(part).includes(input.value)).map(input => input.closest("label").textContent.trim());
-        section.append(make("p", values.length > 1 ? "Accepted / correct answers:" : "Correct answer:", "qa-key-label"));
+        section.append(makeUi("p", values.length > 1 ? "Accepted / correct answers:" : "Correct answer:", "qa-key-label"));
         const list = make("ul");
         for (const value of values) list.append(make("li", value));
         section.append(list);
       }
       const hint = part.querySelector("details p");
-      if (hint) section.append(make("p", `Hint: ${hint.textContent}`));
-      if (part.dataset.feedback) section.append(make("p", `Feedback: ${part.dataset.feedback}`));
+      if (hint) section.append(makeUi("p", () => t("Hint: {text}", { text: hint.textContent })));
+      if (part.dataset.feedback) section.append(makeUi("p", () => t("Feedback: {text}", { text: part.dataset.feedback })));
       key.append(section);
     }
     return key;
@@ -169,17 +174,17 @@
     function run(variant) {
       try {
         const states = simulate(form, variant);
-        status.textContent = `Simulated: ${states.join(", ")}.`;
-      } catch (error) { status.textContent = `Check failed: ${error.message}`; }
+        uiText(status, () => t("Simulated: {states}.", { states: states.map(state => t(state)).join(", ") }));
+      } catch (error) { uiText(status, () => t("Check failed: {error}", { error: errorText(error.message) })); }
     }
     actions.append(button(partsOf(form).every(isSelf) ? "Try sample response" : "Try correct", () => run("correct")));
     if (canTestWrong(form)) actions.append(button("Try wrong", () => run("wrong")));
-    actions.append(button("Reset demo", () => { reset(form); status.textContent = "Demo reset."; }));
+    actions.append(button("Reset demo", () => { reset(form); uiText(status, () => t("Demo reset.")); }));
     const key = answerKey(form);
     keys.push(key);
     key.addEventListener("toggle", () => {
       const all = keys.every(entry => entry.open);
-      reveal.textContent = all ? "Hide answer keys" : "Reveal answer keys";
+      uiText(reveal, () => t(all ? "Hide answer keys" : "Reveal answer keys"));
       reveal.setAttribute("aria-pressed", String(all));
     });
     tools.append(actions, status, key);
@@ -190,11 +195,12 @@
     const list = $("#qa-results");
     list.replaceChildren();
     let passed = 0, failed = 0, skipped = 0;
+    function labelText(label) { return typeof label === "function" ? label() : t(label); }
     function check(label, action) {
-      try { action(); passed++; list.append(make("li", `Pass · ${label}`, "qa-pass")); }
-      catch (error) { failed++; list.append(make("li", `Fail · ${label}: ${error.message}`, "qa-fail")); }
+      try { action(); passed++; list.append(makeUi("li", () => t("Pass · {label}", { label: labelText(label) }), "qa-pass")); }
+      catch (error) { failed++; list.append(makeUi("li", () => t("Fail · {label}: {error}", { label: labelText(label), error: errorText(error.message) }), "qa-fail")); }
     }
-    function skip(label) { skipped++; list.append(make("li", `Manual / skipped · ${label}`)); }
+    function skip(label) { skipped++; list.append(makeUi("li", () => t("Manual / skipped · {label}", { label: labelText(label) }))); }
     const previousView = document.body.dataset.reviewView;
     const previousCard = selector.value;
     document.body.dataset.reviewView = "single";
@@ -218,23 +224,24 @@
       }
     });
     const images = [...document.querySelectorAll(".reading img, figure img")];
-    if (images.length) check(`${images.length} embedded image(s) load`, () => {
+    if (images.length) check(() => t("{n} embedded image(s) load", { n: images.length }), () => {
       if (images.some(image => !image.complete || !image.naturalWidth)) throw new Error("An image did not load.");
     });
     for (const [index, form] of forms.entries()) {
-      const label = `Question ${index + 1} · ${form.querySelector(".prompt-text").textContent}`;
-      check(`${label} — blank response`, () => simulate(form, "blank"));
-      check(`${label} — ${partsOf(form).every(isSelf) ? "sample response and self-assessment" : "correct response"}`, () => simulate(form, "correct", true));
-      if (canTestWrong(form)) check(`${label} — wrong response`, () => simulate(form, "wrong"));
-      else skip(`${label} — no distinct deterministic wrong response`);
+      const label = () => `${t("Question {n}", { n: index + 1 })} · ${form.querySelector(".prompt-text").textContent}`;
+      const checkLabel = key => () => `${label()} — ${t(key)}`;
+      check(checkLabel("blank response"), () => simulate(form, "blank"));
+      check(checkLabel(partsOf(form).every(isSelf) ? "sample response and self-assessment" : "correct response"), () => simulate(form, "correct", true));
+      if (canTestWrong(form)) check(checkLabel("wrong response"), () => simulate(form, "wrong"));
+      else skip(checkLabel("no distinct deterministic wrong response"));
       reset(form);
-      form.querySelector(".qa-question-status").textContent = "";
+      uiText(form.querySelector(".qa-question-status"), () => "");
     }
     const widgets = document.querySelectorAll(".addition").length;
-    if (widgets) skip(`${widgets} interactive widget(s): review manually.`);
+    if (widgets) skip(() => t("{n} interactive widget(s): review manually.", { n: widgets }));
     if (document.querySelector("audio, video")) skip("Audio/video playback: review manually.");
     $("#qa-report").hidden = false;
     $("#qa-report").open = failed > 0;
-    $("#qa-status").textContent = `${passed} checks passed · ${failed} failed · ${skipped} manual/skipped. ${forms.length} question(s) checked. Visual and content quality still need author review.`;
+    uiText($("#qa-status"), () => t("{passed} checks passed · {failed} failed · {skipped} manual/skipped. {n} question(s) checked. Visual and content quality still need author review.", { passed, failed, skipped, n: forms.length }));
   });
 })();
